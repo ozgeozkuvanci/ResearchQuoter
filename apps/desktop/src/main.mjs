@@ -332,6 +332,9 @@ async function createMainWindow() {
   const windowState = readWindowState();
   mainWindow = new BrowserWindow(secureWindowOptions(windowState.bounds));
   if (windowState.maximized) mainWindow.maximize();
+  // A touchpad pinch must reach the page as Ctrl + wheel (the writing area zooms its text), not
+  // magnify the whole window.
+  mainWindow.webContents.setVisualZoomLevelLimits(1, 1).catch(() => undefined);
   rememberWindowState(mainWindow);
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {

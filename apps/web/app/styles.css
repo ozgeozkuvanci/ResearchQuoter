@@ -415,9 +415,11 @@ blockquote {
   padding: 2rem 2rem 4rem;
 }
 
+/* The text zoom (--editor-zoom) scales the writing area's type and width together, like a page
+   zoom, while the rest of the window keeps its size. */
 .editor-page {
   margin: 0 auto;
-  max-width: 48rem;
+  max-width: calc(48rem * var(--editor-zoom, 1));
 }
 
 .section-title {
@@ -426,7 +428,7 @@ blockquote {
   border-radius: 0;
   box-shadow: none;
   color: var(--text);
-  font-size: 1.85rem;
+  font-size: calc(1.85rem * var(--editor-zoom, 1));
   font-weight: 650;
   padding: 0.1rem 0;
   width: 100%;
@@ -445,7 +447,7 @@ blockquote {
   border-radius: var(--radius);
   color: var(--text);
   font-family: Georgia, "Cambria", "Times New Roman", serif;
-  font-size: 1.1rem;
+  font-size: calc(1.1rem * var(--editor-zoom, 1));
   line-height: 1.8;
   min-height: 60vh;
   padding: 0.25rem 0;
@@ -471,7 +473,7 @@ blockquote {
   color: var(--quote-text);
   cursor: pointer;
   font-family: "Segoe UI", system-ui, sans-serif;
-  font-size: 0.7rem;
+  font-size: calc(0.7rem * var(--editor-zoom, 1));
   font-weight: 600;
   margin: 0 0.2rem;
   padding: 0.05rem 0.45rem;
@@ -1101,13 +1103,13 @@ blockquote {
   border-radius: 4px;
   display: block;
   margin: 0 auto;
-  max-height: 32rem;
+  max-height: calc(32rem * var(--editor-zoom, 1));
   max-width: 100%;
 }
 
 .doc-figure figcaption {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: calc(0.85rem * var(--editor-zoom, 1));
   font-style: italic;
   margin-top: 0.45rem;
   min-height: 1.3em;
@@ -1155,7 +1157,7 @@ blockquote {
   align-items: baseline;
   color: var(--muted);
   display: flex;
-  font-size: 0.85rem;
+  font-size: calc(0.85rem * var(--editor-zoom, 1));
   gap: 0.35rem;
   justify-content: center;
   margin-top: 0.45rem;
@@ -1175,4 +1177,21 @@ blockquote {
   margin-top: 0;
   min-width: 10rem;
   text-align: left;
+}
+
+.zoom-control {
+  align-items: center;
+  display: flex;
+  gap: 0.1rem;
+}
+
+.zoom-control .ghost-button {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.5rem;
+}
+
+.zoom-control .zoom-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 3.4rem;
 }

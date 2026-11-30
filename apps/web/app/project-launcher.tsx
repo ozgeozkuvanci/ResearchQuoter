@@ -76,6 +76,8 @@ interface Alternative {
 
 const activeProjectKey = "research-workspace.active-project";
 const readerWidthKey = "research-workspace.reader-width";
+const editorZoomKey = "research-workspace.editor-zoom";
+const editorZoomSteps = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2];
 const viewKey = "research-workspace.view";
 // The section and PDF last open in each project, so the app reopens where work stopped.
 const sectionKey = (projectId: string) => `research-workspace.section.${projectId}`;
@@ -105,6 +107,8 @@ export function ProjectLauncher() {
   const [showSettings, setShowSettings] = useState(false);
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [reading, setReading] = useState(false);
+  const [editorZoom, setEditorZoom] = useState(1);
+  const editorColumnRef = useRef<HTMLElement>(null);
   const [readerWidth, setReaderWidth] = useState(0);
   const [hasApiKey, setHasApiKey] = useState(false);
   const [figureLabel, setFigureLabel] = useState("Şekil");
@@ -172,6 +176,8 @@ export function ProjectLauncher() {
 
   useEffect(() => {
     setReaderWidth(Number(readStorage(readerWidthKey)) || 0);
+    const storedZoom = Number(readStorage(editorZoomKey));
+    if (editorZoomSteps.includes(storedZoom)) setEditorZoom(storedZoom);
     setReading(readStorage(viewKey) === "reading");
     void loadProjects();
     void fetch("/api/settings").then(async (response) => response.ok ? response.json() : { hasApiKey: false }).then((payload: { hasApiKey: boolean; figureLabel?: string }) => {
@@ -201,6 +207,50 @@ export function ProjectLauncher() {
   useEffect(() => {
     if (selectedProjectId && sourcesProjectRef.current === selectedProjectId && selectedSourceId) writeStorage(sourceKey(selectedProjectId), selectedSourceId);
   }, [selectedProjectId, selectedSourceId]);
+
+  // direction 0 goes back to 100%.
+  function changeEditorZoom(direction: 1 | -1 | 0): void {
+    setEditorZoom((current) => {
+      const index = editorZoomSteps.indexOf(current);
+      const next = direction === 0 ? 1 : editorZoomSteps[Math.min(editorZoomSteps.length - 1, Math.max(0, index + direction))] ?? 1;
+      writeStorage(editorZoomKey, String(next));
+      return next;
+    });
+  }
+
+  // On the writing screen Ctrl + / Ctrl − / Ctrl 0, Ctrl + mouse wheel and a touchpad pinch over the text change the
+  // text size only, instead of the whole window's.
+  useEffect(() => {
+    if (reading) return;
+    const keyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const direction = event.key === "+" || event.key === "=" ? 1 : event.key === "-" ? -1 : event.key === "0" ? 0 : null;
+      if (direction === null) return;
+      event.preventDefault();
+      changeEditorZoom(direction);
+    };
+    const column = editorColumnRef.current;
+    let pending = 0;
+    let lastWheel = 0;
+    // A two-finger pinch on a touchpad arrives as Ctrl + wheel with many small steps (spreading the
+    // fingers to double the size adds up to about −70); a mouse notch is about 100 at once.
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      if (event.timeStamp - lastWheel > 400 || Math.sign(event.deltaY) !== Math.sign(pending)) pending = 0;
+      lastWheel = event.timeStamp;
+      pending += event.deltaY;
+      if (Math.abs(pending) < 15) return;
+      changeEditorZoom(pending < 0 ? 1 : -1);
+      pending = 0;
+    };
+    window.addEventListener("keydown", keyDown);
+    column?.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      window.removeEventListener("keydown", keyDown);
+      column?.removeEventListener("wheel", wheel);
+    };
+  }, [reading, selectedProjectId]);
 
   function notify(kind: "success" | "error", text: string): void {
     setMessage({ kind, text });
@@ -524,8 +574,8 @@ export function ProjectLauncher() {
         </ul>
       </aside>
 
-      <main className="editor-column">
-        {selectedSection === undefined ? null : <div className="editor-page">
+      <main className="editor-column" ref={editorColumnRef}>
+        {selectedSection === undefined ? null : <div className="editor-page" style={{ "--editor-zoom": editorZoom } as React.CSSProperties}>
           <input
             key={`title-${selectedSection.id}`}
             className="section-title"
@@ -538,6 +588,12 @@ export function ProjectLauncher() {
           />
           <div className="editor-meta">
             <p className="save-state muted">{saveState === "saved" ? "Kaydedildi" : saveState === "saving" ? "Kaydediliyor…" : "Değişiklikler kaydedilecek…"}</p>
+            <span className="spacer" />
+            <span className="zoom-control" aria-label="Yazı boyutu">
+              <button className="ghost-button" type="button" title="Yazıyı küçült (Ctrl −)" disabled={editorZoom === editorZoomSteps[0]} onClick={() => changeEditorZoom(-1)}>−</button>
+              <button className="ghost-button zoom-value" type="button" title="Normal boyuta dön (Ctrl 0)" onClick={() => changeEditorZoom(0)}>%{Math.round(editorZoom * 100)}</button>
+              <button className="ghost-button" type="button" title="Yazıyı büyüt (Ctrl +)" disabled={editorZoom === editorZoomSteps.at(-1)} onClick={() => changeEditorZoom(1)}>+</button>
+            </span>
             <button
               className="ghost-button"
               type="button"
