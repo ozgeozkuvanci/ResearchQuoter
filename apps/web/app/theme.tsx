@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { appearanceCssKey, appearanceKey, appearanceProperties, appearanceStyle, defaultAppearance, isNightPage, nightAppearance, pageColors, pageHex, readAppearance, shadeRange, textColors, textHex, type Appearance } from "../lib/theme-tone";
+import { appearanceCssKey, appearanceKey, appearanceProperties, appearanceStyle, defaultAppearance, isNightPage, nightAppearance, pageColors, paperDefault, pageHex, readAppearance, shadeRange, textColors, textHex, type Appearance } from "../lib/theme-tone";
 import { readStorage, writeStorage } from "./browser-storage";
 
 // Before page colours existed, night mode was a plain on/off.
@@ -23,7 +23,7 @@ function storedAppearance(): Appearance {
 }
 
 function applyAppearance(appearance: Appearance): void {
-  const { night, variables } = appearanceStyle(appearance);
+  const { night, paper, variables } = appearanceStyle(appearance);
   const tinted = !night && appearance.page !== "beyaz";
   const root = document.documentElement;
   for (const name of appearanceProperties) root.style.removeProperty(name);
@@ -32,8 +32,10 @@ function applyAppearance(appearance: Appearance): void {
   else delete root.dataset.theme;
   if (tinted) root.dataset.tinted = "";
   else delete root.dataset.tinted;
+  if (paper) root.dataset.paper = "";
+  else delete root.dataset.paper;
   writeStorage(appearanceKey, JSON.stringify(appearance));
-  writeStorage(appearanceCssKey, JSON.stringify({ night, tinted, variables }));
+  writeStorage(appearanceCssKey, JSON.stringify({ night, tinted, paper, variables }));
   writeStorage(legacyThemeKey, night ? "night" : "day");
 }
 
@@ -82,7 +84,7 @@ export function ThemeButton({ className = "ghost-button" }: { className?: string
 
   function toggleNight(): void {
     if (!night) {
-      change(nightAppearance);
+      change({ ...nightAppearance, paper: appearance.paper });
       return;
     }
     let light = defaultAppearance;
@@ -91,7 +93,7 @@ export function ThemeButton({ className = "ghost-button" }: { className?: string
     } catch {
       // Back to white.
     }
-    change(isNightPage(light.page, light.pageShade) ? defaultAppearance : light);
+    change({ ...(isNightPage(light.page, light.pageShade) ? defaultAppearance : light), paper: appearance.paper });
   }
 
   const [pageMin, pageMax] = shadeRange(pageHex(appearance.page));
@@ -127,6 +129,18 @@ export function ThemeButton({ className = "ghost-button" }: { className?: string
             <input type="range" min={pageMin} max={pageMax} step={1} value={appearance.pageShade} disabled={pageMin === pageMax} onChange={(event) => change({ ...appearance, pageShade: Number(event.target.value) })} />
             <span>Açık</span>
           </label>
+
+          <label className="appearance-check">
+            <input type="checkbox" checked={appearance.paper > 0} onChange={(event) => change({ ...appearance, paper: event.target.checked ? paperDefault : 0 })} />
+            Kâğıt dokusu
+          </label>
+          {appearance.paper > 0 ? (
+            <label className="appearance-slider">
+              <span>Hafif</span>
+              <input type="range" min={1} max={10} step={1} value={appearance.paper} onChange={(event) => change({ ...appearance, paper: Number(event.target.value) })} />
+              <span>Belirgin</span>
+            </label>
+          ) : null}
 
           <p className="appearance-heading">Yazı rengi</p>
           <div className="appearance-swatches">

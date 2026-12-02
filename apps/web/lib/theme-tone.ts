@@ -30,10 +30,13 @@ export interface Appearance {
   text: TextColor | "auto";
   pageShade: number;
   textShade: number;
+  // Paper texture over the page: 0 is off, 1–10 from faint to strong.
+  paper: number;
 }
 
-export const defaultAppearance: Appearance = { page: "beyaz", text: "auto", pageShade: 0, textShade: 0 };
-export const nightAppearance: Appearance = { page: "kahve", text: "auto", pageShade: 0, textShade: 0 };
+export const defaultAppearance: Appearance = { page: "beyaz", text: "auto", pageShade: 0, textShade: 0, paper: 0 };
+export const nightAppearance: Appearance = { page: "kahve", text: "auto", pageShade: 0, textShade: 0, paper: 0 };
+export const paperDefault = 4;
 
 export const shadeStepPercent = 2;
 const maxSteps = 10;
@@ -58,7 +61,7 @@ const nightPage: Record<string, string> = {
 };
 
 // Every property an appearance may set, so a new choice can clear the previous one first.
-export const appearanceProperties = [...Object.keys(dayPage), "--text", "--muted", "--accent", "--accent-hover", "--accent-soft", "--quote-soft", "--ov-dalga", "--ov-kavis"];
+export const appearanceProperties = [...Object.keys(dayPage), "--text", "--muted", "--accent", "--accent-hover", "--accent-soft", "--quote-soft", "--ov-dalga", "--ov-kavis", "--paper-opacity"];
 
 export function readAppearance(value: unknown): Appearance {
   const record = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
@@ -66,7 +69,7 @@ export function readAppearance(value: unknown): Appearance {
   const text = record.text === "auto" ? "auto" : (textColors.find((color) => color.id === record.text)?.id ?? "auto");
   const shade = (raw: unknown, [min, max]: [number, number]) => (typeof raw === "number" && Number.isFinite(raw) ? Math.max(min, Math.min(max, Math.round(raw))) : 0);
   const pageShade = shade(record.pageShade, shadeRange(pageHex(page)));
-  return { page, text, pageShade, textShade: shade(record.textShade, shadeRange(textHex(isNightPage(page, pageShade), text))) };
+  return { page, text, pageShade, textShade: shade(record.textShade, shadeRange(textHex(isNightPage(page, pageShade), text))), paper: shade(record.paper, [0, 10]) };
 }
 
 // How far a colour can go darker and lighter before it hits black or white.
@@ -95,11 +98,12 @@ function isDark(hex: string): boolean {
 
 export interface AppliedAppearance {
   night: boolean;
+  paper: boolean;
   variables: Record<string, string>;
 }
 
 export function appearanceStyle(appearance: Appearance): AppliedAppearance {
-  const { page, text, pageShade, textShade } = readAppearance(appearance);
+  const { page, text, pageShade, textShade, paper } = readAppearance(appearance);
   const shift = pageShade * shadeStepPercent;
   const base = shiftLightness(pageHex(page), shift);
   const night = isNightPage(page, pageShade);
@@ -138,7 +142,8 @@ export function appearanceStyle(appearance: Appearance): AppliedAppearance {
     variables["--accent-soft"] = mix(accent, base, 0.86);
     variables["--quote-soft"] = mix("#f5c518", base, 0.8);
   }
-  return { night, variables };
+  if (paper > 0) variables["--paper-opacity"] = String(Math.round((0.12 + paper * 0.06) * 100) / 100);
+  return { night, paper: paper > 0, variables };
 }
 
 function cutOut(viewBox: string, path: string, color: string): string {
@@ -197,4 +202,4 @@ export const appearanceKey = "research-workspace.appearance";
 export const appearanceCssKey = "research-workspace.appearance-css";
 
 // Runs inline in <head>, before React: copies the stored CSS onto <html>.
-export const appearanceBootScript = `try{var a=JSON.parse(localStorage.getItem("${appearanceCssKey}")||"null"),d=document.documentElement;if(a){if(a.night)d.dataset.theme="night";if(a.tinted)d.dataset.tinted="";for(var k in a.variables)d.style.setProperty(k,a.variables[k])}else if(localStorage.getItem("research-workspace.theme")==="night")d.dataset.theme="night"}catch(e){}`;
+export const appearanceBootScript = `try{var a=JSON.parse(localStorage.getItem("${appearanceCssKey}")||"null"),d=document.documentElement;if(a){if(a.night)d.dataset.theme="night";if(a.tinted)d.dataset.tinted="";if(a.paper)d.dataset.paper="";for(var k in a.variables)d.style.setProperty(k,a.variables[k])}else if(localStorage.getItem("research-workspace.theme")==="night")d.dataset.theme="night"}catch(e){}`;

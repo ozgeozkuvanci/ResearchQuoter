@@ -1676,3 +1676,92 @@ blockquote {
   margin-top: 0.7rem;
   padding: 0.2rem 0.5rem;
 }
+
+/* The reference list (quotes and paraphrases from PDFs) uses the quote yellow, apart from the
+   colour highlights. */
+.reference-number {
+  flex: none;
+  min-width: 1.7em;
+  padding: 0.1em 0.4em;
+  border: 1px solid #e8c547;
+  border-radius: 999px;
+  background: var(--quote-soft);
+  color: var(--quote-text);
+  font-weight: 700;
+  text-align: center;
+}
+
+.reference-number.paraphrase {
+  background: var(--accent-soft);
+  border-color: #9dbcf2;
+  color: #1d4ea8;
+}
+
+[data-theme="night"] .reference-number {
+  border-color: #a8873a;
+}
+
+[data-theme="night"] .reference-number.paraphrase {
+  border-color: #b98a4f;
+  color: #f0c98f;
+}
+
+.reference-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.reference-meta {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.evidence-marker.marker-flash {
+  animation: marker-flash 1.4s ease-out;
+}
+
+@keyframes marker-flash {
+  0%, 40% { box-shadow: 0 0 0 4px var(--quote); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* Paper texture: a faint fibre grain and soft mottling laid over the whole window. It never takes
+   clicks, and its strength comes from the colour menu (--paper-opacity). */
+[data-paper] body::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0078125' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.34 0 0 0 0 0.24 0 0 0 0.7 -0.33'/%3E%3C/filter%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.703125' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.3 0 0 0 0 0.22 0 0 0 1.5 -0.66'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  background-size: 512px 512px;
+  content: "";
+  inset: 0;
+  mix-blend-mode: multiply;
+  opacity: var(--paper-opacity, 0.36);
+  pointer-events: none;
+  position: fixed;
+  z-index: 9999;
+}
+
+/* On dark pages the grain shows as light fibres instead. */
+[data-theme="night"][data-paper] body::after {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+  opacity: calc(var(--paper-opacity, 0.36) * 0.7);
+}
+
+.appearance-check {
+  align-items: center;
+  color: var(--text);
+  display: flex;
+  font-size: 0.82rem;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.appearance-check input {
+  accent-color: var(--accent);
+  margin: 0;
+  padding: 0;
+}

@@ -143,6 +143,9 @@ export function ProjectLauncher() {
   const [highlightShape, setHighlightShape] = useState<HighlightShape>("firca");
   const [lastHighlightColor, setLastHighlightColor] = useState<HighlightColor>("kiyi");
   const focusHighlightRef = useRef<string | null>(null);
+  // The reference (quote/paraphrase) list: a separate list from the optional colour highlights.
+  const [referencesAt, setReferencesAt] = useState<{ left: number; top: number } | null>(null);
+  const focusMarkerRef = useRef<string | null>(null);
   const editorParagraphsRef = useRef<EditorParagraph[]>([]);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Which project the loaded sections and sources belong to, so a selection is only remembered for
@@ -158,6 +161,10 @@ export function ProjectLauncher() {
   const selectedSection = sections.find((section) => section.id === selectedSectionId) ?? sections[0];
   const selectedSource = sources.find((source) => source.id === selectedSourceId);
   const highlightList = listHighlights(sections.map((section) => liveSection?.id === section.id ? liveSection : section));
+  // Every quote and paraphrase in the document, numbered in the order its marker appears.
+  const referenceList = sections.flatMap((section) => (liveSection?.id === section.id ? liveSection : section).blocks.flatMap((block) => (block.links ?? []).map((marker) => ({ sectionId: section.id, link: evidence.find((link) => link.id === marker.linkId) }))))
+    .filter((item): item is { sectionId: string; link: EvidenceLink } => item.link !== undefined)
+    .map((item, index) => ({ ...item, number: index + 1 }));
 
   const loadProjects = useCallback(async (preferredId?: string) => {
     const response = await fetch("/api/projects");
@@ -292,10 +299,10 @@ export function ProjectLauncher() {
 
   // The right-click menu and the highlight list close on a click elsewhere, Escape or scrolling.
   useEffect(() => {
-    if (editorMenu === null && !showHighlights) return;
-    const close = () => { setEditorMenu(null); setShowHighlights(false); };
+    if (editorMenu === null && !showHighlights && referencesAt === null) return;
+    const close = () => { setEditorMenu(null); setShowHighlights(false); setReferencesAt(null); };
     const mouseDown = (event: MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest(".editor-menu, .highlights-control") !== null) return;
+      if (event.target instanceof Element && event.target.closest(".editor-menu, .highlights-control, .references-control") !== null) return;
       close();
     };
     const keyDown = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
@@ -311,7 +318,7 @@ export function ProjectLauncher() {
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("scroll", scroll, true);
     };
-  }, [editorMenu, showHighlights]);
+  }, [editorMenu, showHighlights, referencesAt]);
 
   function notify(kind: "success" | "error", text: string): void {
     setMessage({ kind, text });
@@ -501,6 +508,15 @@ export function ProjectLauncher() {
     }
   }
 
+  // Shows a reference's marker in the writing area and its passage in the PDF.
+  async function showReference(sectionId: string, link: EvidenceLink): Promise<void> {
+    setReferencesAt(null);
+    focusMarkerRef.current = link.id;
+    openEvidence(link);
+    if (sectionId !== selectedSection?.id) await openSection(sectionId);
+    else decorateHighlights();
+  }
+
   async function showHighlight(item: HighlightSummary): Promise<void> {
     setShowHighlights(false);
     focusHighlightRef.current = item.id;
@@ -525,6 +541,14 @@ export function ProjectLauncher() {
         delete element.dataset.number;
       }
     });
+    const marker = focusMarkerRef.current === null ? null : root.querySelector<HTMLElement>(`.evidence-marker[data-link-id="${CSS.escape(focusMarkerRef.current)}"]`);
+    if (marker !== null) {
+      focusMarkerRef.current = null;
+      marker.scrollIntoView({ block: "center", behavior: "smooth" });
+      marker.classList.remove("marker-flash");
+      void marker.offsetWidth;
+      marker.classList.add("marker-flash");
+    }
     const focus = focusHighlightRef.current;
     const target = focus === null ? null : root.querySelector<HTMLElement>(`mark[data-highlight-id="${CSS.escape(focus)}"]`);
     if (target === null) return;
@@ -771,9 +795,39 @@ export function ProjectLauncher() {
               <button className="ghost-button zoom-value" type="button" title="Normal boyuta dön (Ctrl 0)" onClick={() => changeEditorZoom(0)}>%{Math.round(editorZoom * 100)}</button>
               <button className="ghost-button" type="button" title="Yazıyı büyüt (Ctrl +)" disabled={editorZoom === editorZoomSteps.at(-1)} onClick={() => changeEditorZoom(1)}>+</button>
             </span>
+            <span className="references-control">
+              <button className="ghost-button" type="button" title="PDF'lerden alınan alıntı ve paraphrase'lerin listesi (vurgulardan ayrı)" aria-expanded={referencesAt !== null} onClick={(event) => {
+                setEditorMenu(null);
+                setShowHighlights(false);
+                const rect = event.currentTarget.getBoundingClientRect();
+                setReferencesAt((current) => current !== null ? null : { left: Math.max(8, Math.min(rect.right - 380, window.innerWidth - 388)), top: rect.bottom + 6 });
+              }}>
+                ❞ Referanslar{referenceList.length > 0 ? ` (${referenceList.length})` : ""}
+              </button>
+              {referencesAt === null ? null : (
+                <div className="highlights-panel references-panel" role="dialog" aria-label="Referanslar" style={referencesAt}>
+                  {referenceList.length === 0
+                    ? <p className="muted">Henüz referans yok. PDF'te bir yeri seçip sağ tıklayın, "Paraphrase" ya da "Alıntı olarak ekle"yi seçin.</p>
+                    : <ol>
+                      {referenceList.map(({ sectionId, link, number }) => (
+                        <li key={link.id}>
+                          <button className="highlight-item" type="button" title="Yazıda ve PDF'te göster" onClick={() => void showReference(sectionId, link)}>
+                            <span className={`reference-number ${link.status === "PARAPHRASE" ? "paraphrase" : "quote"}`}>{number}</span>
+                            <span className="reference-body">
+                              <span className="highlight-text">{link.selectedText}</span>
+                              <span className="muted reference-meta">{link.status === "PARAPHRASE" ? "Paraphrase" : "Alıntı"} · {link.sourceTitle}, s. {link.pageNumber}{sections.length > 1 ? ` · ${sections.find((section) => section.id === sectionId)?.title || "Başlıksız bölüm"}` : ""}</span>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>}
+                </div>
+              )}
+            </span>
             <span className="highlights-control">
               <button className="ghost-button" type="button" title="Vurgular listesi. Yazıda bir yeri seçip sağ tıklayarak vurgulayabilirsiniz." aria-expanded={showHighlights} onClick={(event) => {
                 setEditorMenu(null);
+                setReferencesAt(null);
                 const rect = event.currentTarget.getBoundingClientRect();
                 setHighlightsAt((current) => current !== null ? null : { left: Math.max(8, Math.min(rect.right - 380, window.innerWidth - 388)), top: rect.bottom + 6 });
               }}>
