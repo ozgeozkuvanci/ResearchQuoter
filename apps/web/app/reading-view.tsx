@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { readStorage, removeStorage, writeStorage } from "./browser-storage";
 import { type PdfHighlight, type PdfOutlineEntry, PdfReader, type SelectionAction } from "./pdf-reader";
+import { ThemeButton } from "./theme";
 
 export interface ReadingNote {
   id: string;
@@ -181,6 +182,7 @@ export function ReadingView({ projectId, sources, sourceId, quoteHighlights, onS
           <span className="muted">%{Math.round(zoom * 100)}</span>
           <button className="ghost-button" type="button" title="Büyüt" disabled={zoom === zoomSteps.at(-1)} onClick={() => changeZoom(1)}>+</button>
         </span>
+        <ThemeButton />
         <button className={`ghost-button${showNotes ? " active" : ""}`} type="button" onClick={toggleNotes}>Notlar{notes.length === 0 ? "" : ` (${notes.length})`}</button>
       </header>
 

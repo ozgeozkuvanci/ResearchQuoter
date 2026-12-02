@@ -35,7 +35,7 @@
 }
 
 body {
-  background: #ffffff;
+  background: var(--app-bg, #ffffff);
   color: var(--text);
   margin: 0;
 }
@@ -95,7 +95,7 @@ button {
   background: var(--accent);
   border: 1px solid var(--accent);
   border-radius: var(--radius);
-  color: #fff;
+  color: var(--on-accent, #fff);
   cursor: pointer;
   font-weight: 500;
   padding: 0.45rem 0.9rem;
@@ -1234,7 +1234,7 @@ blockquote {
 
 /* A marker swipe: lower, with uneven rounded ends that fade out. */
 .doc-highlight[data-shape="firca"] {
-  --ov: linear-gradient(90deg, var(--surface) 0, rgb(255 255 255 / 0%) 0.4em, rgb(255 255 255 / 0%) calc(100% - 0.5em), var(--surface) 100%);
+  --ov: linear-gradient(90deg, var(--surface) 0, transparent 0.4em, transparent calc(100% - 0.5em), var(--surface) 100%);
   --hl-h: 90%;
   --hl-y: 75%;
   border-radius: 0.2em 0.75em 0.3em 0.85em / 0.65em 0.3em 0.75em 0.35em;
@@ -1487,4 +1487,83 @@ blockquote {
 .shape-option[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--text);
+}
+
+
+/* Night mode: warm brown paper with cream ink, not black and white. */
+:root[data-theme="night"] {
+  color-scheme: dark;
+  color: #f1e3c8;
+  --app-bg: #2e2119;
+  --text: #f1e3c8;
+  --muted: #c2aa88;
+  --border: #54402f;
+  --border-strong: #6b5340;
+  --surface: #3a2a1f;
+  --surface-soft: #33251b;
+  --surface-hover: #4a3628;
+  --accent: #e3a85c;
+  --accent-hover: #ecb977;
+  --accent-soft: #4d3721;
+  --on-accent: #2b1d13;
+  --quote: #e6b84a;
+  --quote-soft: #4b3a1b;
+  --quote-text: #f2d58f;
+  --danger: #f2937f;
+  --success: #96d3a2;
+  --shadow: 0 1px 2px rgb(0 0 0 / 25%), 0 1px 3px rgb(0 0 0 / 30%);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 45%);
+  background: #2e2119;
+}
+
+[data-theme="night"] .brand-mark {
+  color: var(--on-accent);
+}
+
+[data-theme="night"] .evidence-marker {
+  border-color: #a8873a;
+}
+
+[data-theme="night"] .evidence-marker.paraphrase {
+  border-color: #b98a4f;
+  color: #f0c98f;
+}
+
+[data-theme="night"] .figure-remove {
+  background: rgb(58 42 31 / 92%);
+}
+
+[data-theme="night"] .figure-remove:hover {
+  background: var(--surface-hover);
+}
+
+/* PDF pages turn into the same brown paper with cream text. */
+[data-theme="night"] .pdf-page {
+  background: #3a2a1f;
+}
+
+/* Inverted (white paper turns black, black ink turns light), warmed to cream, then screened onto the
+   brown page so the black becomes the page colour. */
+[data-theme="night"] .pdf-page canvas {
+  filter: invert(1) hue-rotate(180deg) sepia(0.35) brightness(0.93);
+  mix-blend-mode: screen;
+}
+
+[data-theme="night"] .pdf-highlight {
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+
+/* Highlights keep their light colours; the text on them stays dark so it reads well, and the
+   cut-out shapes use the brown page colour instead of white. */
+[data-theme="night"] .doc-highlight {
+  color: #2a1c12;
+}
+
+[data-theme="night"] .doc-highlight[data-shape="dalga"] {
+  --ov: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 40' preserveAspectRatio='none'%3E%3Cpath fill='%233a2a1f' d='M0 0H20V6Q15 10 10 6T0 6Z M0 40H20V34Q15 38 10 34T0 34Z'/%3E%3C/svg%3E");
+}
+
+[data-theme="night"] .doc-highlight[data-shape="kavis"] {
+  --ov: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%233a2a1f' d='M0 0H100V7Q52 -3 0 10Z M0 40H100V34Q48 29 0 38Z'/%3E%3C/svg%3E");
 }

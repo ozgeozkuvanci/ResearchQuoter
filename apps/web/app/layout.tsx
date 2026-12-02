@@ -10,7 +10,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="tr">
+    <html lang="tr" suppressHydrationWarning>
+      <head>
+        {/* Applies night mode before the first paint (see theme.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("research-workspace.theme")==="night")document.documentElement.dataset.theme="night"}catch(e){}` }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -8,6 +8,7 @@ import { type PdfDetails, readPdfDetails } from "./pdf-metadata";
 import { readStorage, writeStorage } from "./browser-storage";
 import { PdfReader, type SelectionAction } from "./pdf-reader";
 import { type ReadingNote, ReadingView } from "./reading-view";
+import { ThemeButton } from "./theme";
 
 interface Capture {
   annotationId: string;
@@ -711,6 +712,7 @@ export function ProjectLauncher() {
         <span className="spacer" />
         {sources.length === 0 ? null : <button className="ghost-button" type="button" title="PDF'i tam ekran okuyup yanına not alın" onClick={() => void switchView(true)}>📖 Okuma ve notlar</button>}
         {selectedProjectId ? <span className="export-links"><span className="muted">Dışa aktar</span><a className="pill-link" href={`/api/projects/${selectedProjectId}/export?format=docx`}>Word</a><a className="pill-link" href={`/api/projects/${selectedProjectId}/export?format=latex`}>LaTeX</a></span> : null}
+        <ThemeButton />
         <button className="ghost-button" type="button" onClick={() => setShowSettings(true)}>⚙ Ayarlar</button>
       </header>
 
