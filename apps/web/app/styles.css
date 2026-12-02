@@ -1215,6 +1215,7 @@ blockquote {
 .doc-highlight {
   --ov: none;
   --ov-size: 100% 100%;
+  --ov-pos: 0 0;
   --ov-repeat: no-repeat;
   --hl-h: 100%;
   --hl-y: 50%;
@@ -1224,28 +1225,35 @@ blockquote {
   /* The grain covers exactly the coloured band (one row, as tall as the band), so it never shows
      as a grey line above or below a lowered band. */
   background-size: var(--ov-size), 140px var(--hl-h), 220% var(--hl-h);
-  background-position: 0 0, 0 var(--hl-y), 0% var(--hl-y);
+  background-position: var(--ov-pos), 0 var(--hl-y), 0% var(--hl-y);
   background-repeat: var(--ov-repeat), repeat-x, no-repeat;
+  /* The colour and grain stop 2px inside a transparent border while the cut-out reaches the outer
+     edge. Where layers share a rounded edge, the lower ones bleed through as a hairline; this keeps
+     the colour's own edge under solid cut-out instead. */
+  border: 2px solid transparent;
+  background-clip: border-box, padding-box, padding-box;
+  background-origin: border-box, padding-box, padding-box;
   border-radius: 0.28em;
   padding: 0.18em 0.12em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
 
-/* A marker swipe: lower, with uneven rounded ends that fade out. */
+/* A marker swipe: uneven rounded ends that fade out. */
 .doc-highlight[data-shape="firca"] {
   --ov: linear-gradient(90deg, var(--surface) 0, transparent 0.4em, transparent calc(100% - 0.5em), var(--surface) 100%);
-  --hl-h: 90%;
-  --hl-y: 75%;
   border-radius: 0.2em 0.75em 0.3em 0.85em / 0.65em 0.3em 0.75em 0.35em;
   padding: 0.2em 0.3em;
   margin: 0 -0.12em;
 }
 
-/* Gently wavy top and bottom edges. */
+/* Gently wavy top and bottom edges. The colour stops short of the box edges, inside the cut-outs,
+   so no sliver of it can show along the edge. */
 .doc-highlight[data-shape="dalga"] {
+  --hl-h: 84%;
   --ov: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0 0H20V6Q15 10 10 6T0 6Z M0 40H20V34Q15 38 10 34T0 34Z'/%3E%3C/svg%3E");
-  --ov-size: 1.05em 100%;
+  --ov-size: 1.05em calc(100% + 4px);
+  --ov-pos: 0 -2px;
   --ov-repeat: repeat-x;
   border-radius: 0.15em;
   padding: 0.22em 0.14em;
@@ -1253,7 +1261,11 @@ blockquote {
 
 /* A band that bends slightly upwards, like a quick hand stroke. */
 .doc-highlight[data-shape="kavis"] {
-  --ov: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0 0H100V7Q52 -3 0 10Z M0 40H100V34Q48 29 0 38Z'/%3E%3C/svg%3E");
+  --hl-h: 88%;
+  /* The cut-out reaches 2px past the box so its soft outer edge never lets colour through. */
+  --ov-size: calc(100% + 4px) calc(100% + 4px);
+  --ov-pos: -2px -2px;
+  --ov: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0 0H100V7Q52 3 0 10Z M0 40H100V34Q48 29 0 38Z'/%3E%3C/svg%3E");
   border-radius: 0.5em 0.9em 0.6em 0.8em;
   padding: 0.25em 0.3em;
 }
@@ -1271,8 +1283,8 @@ blockquote {
 }
 
 @keyframes highlight-flow {
-  from { background-position: 0 0, 0 var(--hl-y), 0% var(--hl-y); }
-  to { background-position: 0 0, 0 var(--hl-y), 100% var(--hl-y); }
+  from { background-position: var(--ov-pos), 0 var(--hl-y), 0% var(--hl-y); }
+  to { background-position: var(--ov-pos), 0 var(--hl-y), 100% var(--hl-y); }
 }
 
 /* The colour sweeps in from the left. */
@@ -1565,5 +1577,10 @@ blockquote {
 }
 
 [data-theme="night"] .doc-highlight[data-shape="kavis"] {
-  --ov: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%233a2a1f' d='M0 0H100V7Q52 -3 0 10Z M0 40H100V34Q48 29 0 38Z'/%3E%3C/svg%3E");
+  --ov: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%233a2a1f' d='M0 0H100V7Q52 3 0 10Z M0 40H100V34Q48 29 0 38Z'/%3E%3C/svg%3E");
+}
+
+/* On brown, fading the brush ends into the page reads as a dark smudge: the uneven ends are enough. */
+[data-theme="night"] .doc-highlight[data-shape="firca"] {
+  --ov: none;
 }
