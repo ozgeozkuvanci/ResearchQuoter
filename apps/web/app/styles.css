@@ -1221,9 +1221,11 @@ blockquote {
   color: inherit;
   background-color: transparent;
   background-image: var(--ov), var(--grain), var(--hl);
-  background-size: var(--ov-size), 140px 140px, 220% var(--hl-h);
-  background-position: 0 0, 0 0, 0% var(--hl-y);
-  background-repeat: var(--ov-repeat), repeat, no-repeat;
+  /* The grain covers exactly the coloured band (one row, as tall as the band), so it never shows
+     as a grey line above or below a lowered band. */
+  background-size: var(--ov-size), 140px var(--hl-h), 220% var(--hl-h);
+  background-position: 0 0, 0 var(--hl-y), 0% var(--hl-y);
+  background-repeat: var(--ov-repeat), repeat-x, no-repeat;
   border-radius: 0.28em;
   padding: 0.04em 0.1em;
   -webkit-box-decoration-break: clone;
@@ -1269,14 +1271,14 @@ blockquote {
 }
 
 @keyframes highlight-flow {
-  from { background-position: 0 0, 0 0, 0% var(--hl-y); }
-  to { background-position: 0 0, 0 0, 100% var(--hl-y); }
+  from { background-position: 0 0, 0 var(--hl-y), 0% var(--hl-y); }
+  to { background-position: 0 0, 0 var(--hl-y), 100% var(--hl-y); }
 }
 
 /* The colour sweeps in from the left. */
 @keyframes highlight-draw {
-  from { background-size: var(--ov-size), 140px 140px, 0% var(--hl-h); }
-  to { background-size: var(--ov-size), 140px 140px, 220% var(--hl-h); }
+  from { background-size: var(--ov-size), 140px var(--hl-h), 0% var(--hl-h); }
+  to { background-size: var(--ov-size), 140px var(--hl-h), 220% var(--hl-h); }
 }
 
 @media (prefers-reduced-motion: reduce) {
