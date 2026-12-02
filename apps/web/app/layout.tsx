@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { appearanceBootScript } from "../lib/theme-tone";
 import "./styles.css";
 
 export const metadata: Metadata = {
@@ -12,8 +13,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="tr" suppressHydrationWarning>
       <head>
-        {/* Applies night mode before the first paint (see theme.tsx). */}
-        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("research-workspace.theme")==="night")document.documentElement.dataset.theme="night"}catch(e){}` }} />
+        {/* Applies the chosen page and text colours before the first paint (see theme.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: appearanceBootScript }} />
       </head>
       <body>{children}</body>
     </html>
