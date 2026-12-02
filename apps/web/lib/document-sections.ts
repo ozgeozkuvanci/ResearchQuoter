@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { type Highlight, isHighlightColor, isHighlightId, normalizeHighlights, paragraphSegments } from "./document-highlights";
+
 // The main document is stored as `{ type: "doc", content: [section, ...] }`, where every section
 // carries its own title and paragraphs. Documents saved before sections existed hold paragraphs
 // directly under the root; they are read as a single untitled section.
@@ -10,6 +12,8 @@ import { randomUUID } from "node:crypto";
 //
 // A picture is a `figure` block in the same list: its `image` attribute names the stored picture
 // file and its text is the caption.
+//
+// Coloured highlights are text nodes carrying a `highlight` mark (see document-highlights.ts).
 
 export interface EvidenceMarker {
   linkId: string;
@@ -21,6 +25,7 @@ export interface DocumentParagraph {
   nodeId: string;
   text: string;
   links?: EvidenceMarker[];
+  highlights?: Highlight[];
   // Present on picture blocks: the stored picture's file name. The text is then its caption.
   image?: string;
 }
@@ -85,7 +90,7 @@ export function replaceSectionText(section: DocumentSection, text: string): Docu
 // Replaces a section's paragraphs with what the editor sent. Paragraph ids the editor duplicated
 // (splitting a paragraph copies its id) or left out get fresh ones, and each link keeps only its
 // first marker.
-export function replaceSectionBlocks(section: DocumentSection, paragraphs: ReadonlyArray<{ nodeId?: string; text: string; links?: readonly EvidenceMarker[]; image?: string }>): DocumentSection {
+export function replaceSectionBlocks(section: DocumentSection, paragraphs: ReadonlyArray<{ nodeId?: string; text: string; links?: readonly EvidenceMarker[]; highlights?: readonly Highlight[]; image?: string }>): DocumentSection {
   const seenNodes = new Set<string>();
   const seenLinks = new Set<string>();
   return {
@@ -98,7 +103,8 @@ export function replaceSectionBlocks(section: DocumentSection, paragraphs: Reado
         seenLinks.add(link.linkId);
         return { linkId: link.linkId, offset: Math.max(0, Math.min(paragraph.text.length, link.offset)) };
       });
-      return { nodeId, text: paragraph.text, ...(links.length > 0 ? { links } : {}) };
+      const highlights = normalizeHighlights(paragraph.highlights ?? [], paragraph.text.length);
+      return { nodeId, text: paragraph.text, ...(links.length > 0 ? { links } : {}), ...(highlights.length > 0 ? { highlights } : {}) };
     })
   };
 }
@@ -144,27 +150,26 @@ function readParagraph(node: unknown): DocumentParagraph[] {
   }
   let text = "";
   const links: EvidenceMarker[] = [];
+  const highlights: Highlight[] = [];
   for (const child of Array.isArray(node.content) ? node.content : []) {
     if (!isRecord(child)) continue;
     if (child.type === "evidenceMarker" && isRecord(child.attrs) && typeof child.attrs.linkId === "string") {
       links.push({ linkId: child.attrs.linkId, offset: text.length });
     } else if (typeof child.text === "string") {
+      const mark = Array.isArray(child.marks) ? child.marks.find((candidate) => isRecord(candidate) && candidate.type === "highlight") : undefined;
+      const attrs = isRecord(mark) && isRecord(mark.attrs) ? mark.attrs : undefined;
+      if (attrs !== undefined && isHighlightId(attrs.id) && isHighlightColor(attrs.color)) highlights.push({ id: attrs.id, color: attrs.color, start: text.length, end: text.length + child.text.length });
       text += child.text;
     }
   }
-  return [{ nodeId: node.attrs.id, text, ...(links.length > 0 ? { links } : {}) }];
+  const merged = normalizeHighlights(highlights, text.length);
+  return [{ nodeId: node.attrs.id, text, ...(links.length > 0 ? { links } : {}), ...(merged.length > 0 ? { highlights: merged } : {}) }];
 }
 
 function paragraphContent(block: DocumentParagraph): Array<Record<string, unknown>> {
-  const nodes: Array<Record<string, unknown>> = [];
-  let position = 0;
-  for (const link of [...(block.links ?? [])].sort((a, b) => a.offset - b.offset)) {
-    if (link.offset > position) nodes.push({ type: "text", text: block.text.slice(position, link.offset) });
-    nodes.push({ type: "evidenceMarker", attrs: { linkId: link.linkId } });
-    position = Math.max(position, link.offset);
-  }
-  if (position < block.text.length) nodes.push({ type: "text", text: block.text.slice(position) });
-  return nodes;
+  return paragraphSegments(block.text, block.links ?? [], block.highlights ?? []).map((segment) => segment.kind === "marker"
+    ? { type: "evidenceMarker", attrs: { linkId: segment.linkId } }
+    : { type: "text", text: segment.text, ...(segment.highlight === undefined ? {} : { marks: [{ type: "highlight", attrs: segment.highlight }] }) });
 }
 
 function rootNodes(content: unknown): unknown[] {

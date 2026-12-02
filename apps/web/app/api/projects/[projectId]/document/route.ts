@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 
 import { getDevelopmentProjectContext } from "../../../../../lib/development-context";
 import { isImageFileName } from "../../../../../lib/document-images";
+import { type Highlight, isHighlightColor, isHighlightId } from "../../../../../lib/document-highlights";
 import { type EvidenceMarker, readSections, replaceSectionBlocks, replaceSectionText, sectionLinkIds, sectionText, withLegacyMarkers, writeSections } from "../../../../../lib/document-sections";
 
 export const runtime = "nodejs";
@@ -147,7 +148,7 @@ async function withDocument(
   }
 }
 
-function isSectionUpdate(value: unknown): value is { sectionId?: string; title?: string; text?: string; paragraphs?: Array<{ nodeId?: string; text: string; links?: EvidenceMarker[]; image?: string }> } {
+function isSectionUpdate(value: unknown): value is { sectionId?: string; title?: string; text?: string; paragraphs?: Array<{ nodeId?: string; text: string; links?: EvidenceMarker[]; highlights?: Highlight[]; image?: string }> } {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
   const optionalString = (key: string) => record[key] === undefined || typeof record[key] === "string";
@@ -162,6 +163,13 @@ function isParagraph(value: unknown): boolean {
   return typeof paragraph.text === "string"
     && (paragraph.nodeId === undefined || typeof paragraph.nodeId === "string")
     && (paragraph.image === undefined || (typeof paragraph.image === "string" && isImageFileName(paragraph.image)))
+    && (paragraph.highlights === undefined || (Array.isArray(paragraph.highlights) && paragraph.highlights.length <= 1000 && paragraph.highlights.every(isHighlight)))
     && (paragraph.links === undefined || (Array.isArray(paragraph.links) && paragraph.links.every((link: unknown) =>
       typeof link === "object" && link !== null && typeof (link as Record<string, unknown>).linkId === "string" && typeof (link as Record<string, unknown>).offset === "number")));
+}
+
+function isHighlight(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  const highlight = value as Record<string, unknown>;
+  return isHighlightId(highlight.id) && isHighlightColor(highlight.color) && Number.isInteger(highlight.start) && Number.isInteger(highlight.end);
 }

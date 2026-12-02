@@ -3,6 +3,7 @@
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { addHighlight, type Highlight, type HighlightColor, highlightColors, type HighlightSummary, isHighlightColor, listHighlights, paragraphSegments } from "../lib/document-highlights";
 import { type PdfDetails, readPdfDetails } from "./pdf-metadata";
 import { readStorage, writeStorage } from "./browser-storage";
 import { PdfReader, type SelectionAction } from "./pdf-reader";
@@ -44,6 +45,7 @@ interface DocumentBlock {
   nodeId: string;
   text: string;
   links?: Array<{ linkId: string; offset: number }>;
+  highlights?: Highlight[];
   // A picture block: the stored picture's file name; the text is its caption.
   image?: string;
 }
@@ -53,6 +55,7 @@ interface EditorParagraph {
   nodeId?: string;
   text: string;
   links: Array<{ linkId: string; offset: number }>;
+  highlights?: Highlight[];
   image?: string;
 }
 
@@ -79,6 +82,16 @@ const readerWidthKey = "research-workspace.reader-width";
 const editorZoomKey = "research-workspace.editor-zoom";
 const editorZoomSteps = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2];
 const viewKey = "research-workspace.view";
+const highlightMotionKey = "research-workspace.highlight-motion";
+
+// The right-click menu of the writing area: what was selected (read into paragraphs and positions
+// when the menu opened) and the highlight under the pointer.
+interface EditorMenu {
+  x: number;
+  y: number;
+  highlightId: string | null;
+  selection: { paragraphs: EditorParagraph[]; start: TextPosition; end: TextPosition } | null;
+}
 // The section and PDF last open in each project, so the app reopens where work stopped.
 const sectionKey = (projectId: string) => `research-workspace.section.${projectId}`;
 const sourceKey = (projectId: string) => `research-workspace.source.${projectId}`;
@@ -115,6 +128,15 @@ export function ProjectLauncher() {
   const [pending, setPending] = useState<PendingSelection | null>(null);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "unsaved">("saved");
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  // The open section as last typed, until it is saved, so the highlight list follows the typing.
+  const [liveSection, setLiveSection] = useState<{ id: string; blocks: EditorParagraph[] } | null>(null);
+  const [editorMenu, setEditorMenu] = useState<EditorMenu | null>(null);
+  // Where the highlight list opens (it floats over the page so the narrow column cannot cut it).
+  const [highlightsAt, setHighlightsAt] = useState<{ left: number; top: number } | null>(null);
+  const showHighlights = highlightsAt !== null;
+  const setShowHighlights = (show: boolean | ((current: boolean) => boolean)) => setHighlightsAt((current) => (typeof show === "function" ? show(current !== null) : show) ? current : null);
+  const [highlightMotion, setHighlightMotion] = useState(true);
+  const focusHighlightRef = useRef<string | null>(null);
   const editorParagraphsRef = useRef<EditorParagraph[]>([]);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Which project the loaded sections and sources belong to, so a selection is only remembered for
@@ -129,6 +151,7 @@ export function ProjectLauncher() {
 
   const selectedSection = sections.find((section) => section.id === selectedSectionId) ?? sections[0];
   const selectedSource = sources.find((source) => source.id === selectedSourceId);
+  const highlightList = listHighlights(sections.map((section) => liveSection?.id === section.id ? liveSection : section));
 
   const loadProjects = useCallback(async (preferredId?: string) => {
     const response = await fetch("/api/projects");
@@ -150,6 +173,7 @@ export function ProjectLauncher() {
     const payload = await response.json() as { sections?: DocumentSection[]; evidence?: EvidenceLink[]; revision?: number };
     sectionsProjectRef.current = projectId;
     setSections(payload.sections ?? []);
+    setLiveSection(null);
     setEvidence(payload.evidence ?? []);
     setDocumentRevision(payload.revision ?? 0);
     setSelectedSectionId((current) => {
@@ -178,6 +202,7 @@ export function ProjectLauncher() {
     setReaderWidth(Number(readStorage(readerWidthKey)) || 0);
     const storedZoom = Number(readStorage(editorZoomKey));
     if (editorZoomSteps.includes(storedZoom)) setEditorZoom(storedZoom);
+    setHighlightMotion(readStorage(highlightMotionKey) !== "off");
     setReading(readStorage(viewKey) === "reading");
     void loadProjects();
     void fetch("/api/settings").then(async (response) => response.ok ? response.json() : { hasApiKey: false }).then((payload: { hasApiKey: boolean; figureLabel?: string }) => {
@@ -252,6 +277,32 @@ export function ProjectLauncher() {
     };
   }, [reading, selectedProjectId]);
 
+  // Runs after every render: typing can split or join highlight pieces.
+  useEffect(() => decorateHighlights());
+
+  // The right-click menu and the highlight list close on a click elsewhere, Escape or scrolling.
+  useEffect(() => {
+    if (editorMenu === null && !showHighlights) return;
+    const close = () => { setEditorMenu(null); setShowHighlights(false); };
+    const mouseDown = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest(".editor-menu, .highlights-control") !== null) return;
+      close();
+    };
+    const keyDown = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    const scroll = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest(".highlights-panel") !== null) return;
+      close();
+    };
+    window.addEventListener("mousedown", mouseDown);
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("scroll", scroll, true);
+    return () => {
+      window.removeEventListener("mousedown", mouseDown);
+      window.removeEventListener("keydown", keyDown);
+      window.removeEventListener("scroll", scroll, true);
+    };
+  }, [editorMenu, showHighlights]);
+
   function notify(kind: "success" | "error", text: string): void {
     setMessage({ kind, text });
     if (kind === "success") setTimeout(() => setMessage((current) => current?.text === text ? null : current), 4000);
@@ -280,6 +331,7 @@ export function ProjectLauncher() {
     }
     const payload = await response.json() as { section: DocumentSection; removedLinkIds?: string[] };
     setSections((current) => current.map((section) => section.id === payload.section.id ? payload.section : section));
+    if (saveTimerRef.current === undefined) setLiveSection((current) => current?.id === payload.section.id ? null : current);
     setSaveState("saved");
     const removed = payload.removedLinkIds ?? [];
     if (removed.length > 0) {
@@ -324,6 +376,7 @@ export function ProjectLauncher() {
 
   function handleEditorInput(paragraphs: EditorParagraph[]): void {
     editorParagraphsRef.current = paragraphs;
+    if (selectedSection !== undefined) setLiveSection({ id: selectedSection.id, blocks: paragraphs });
     setSaveState("unsaved");
     clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
@@ -358,7 +411,116 @@ export function ProjectLauncher() {
 
   async function openSection(sectionId: string): Promise<void> {
     await flushPendingSave();
+    setLiveSection(null);
     setSelectedSectionId(sectionId);
+  }
+
+  // Saves a section's paragraphs as changed outside of typing (highlights) and redraws the
+  // writing area when it is the open one.
+  async function replaceParagraphs(paragraphs: EditorParagraph[], sectionId: string): Promise<boolean> {
+    await flushPendingSave();
+    await savingRef.current;
+    if (!(await saveSection({ paragraphs }, sectionId))) return false;
+    if (sectionId === selectedSection?.id) {
+      setLiveSection(null);
+      setDocumentRevision((revision) => revision + 1);
+    }
+    return true;
+  }
+
+  function openEditorMenu(event: React.MouseEvent<HTMLDivElement>): void {
+    const root = editorRootRef.current;
+    if (root === null) return;
+    const onHighlight = event.target instanceof Element ? event.target.closest("mark[data-highlight-id]") : null;
+    const selection = window.getSelection();
+    const range = selection !== null && selection.rangeCount > 0 && !selection.isCollapsed ? selection.getRangeAt(0) : null;
+    let picked: EditorMenu["selection"] = null;
+    if (range !== null && root.contains(range.commonAncestorContainer)) {
+      const { paragraphs, positions: [start, end] } = readEditorBlocks(root, null, [
+        { node: range.startContainer, offset: range.startOffset },
+        { node: range.endContainer, offset: range.endOffset }
+      ]);
+      if (start && end) picked = { paragraphs, start, end };
+    }
+    const highlightId = onHighlight?.getAttribute("data-highlight-id") ?? null;
+    if (picked === null && highlightId === null) return;
+    event.preventDefault();
+    setShowHighlights(false);
+    setEditorMenu({ x: event.clientX, y: event.clientY, highlightId, selection: picked });
+  }
+
+  async function highlightSelection(color: HighlightColor): Promise<void> {
+    const picked = editorMenu?.selection;
+    setEditorMenu(null);
+    if (picked == null || selectedSection === undefined) return;
+    const { paragraphs, start, end } = picked;
+    const id = crypto.randomUUID();
+    let added = false;
+    const next = paragraphs.map((paragraph, index) => {
+      if (index < start.paragraph || index > end.paragraph || paragraph.image !== undefined) return paragraph;
+      let from = index === start.paragraph ? start.offset : 0;
+      let to = index === end.paragraph ? end.offset : paragraph.text.length;
+      while (from < to && /\s/.test(paragraph.text[from] ?? "")) from += 1;
+      while (to > from && /\s/.test(paragraph.text[to - 1] ?? "")) to -= 1;
+      if (to <= from) return paragraph;
+      added = true;
+      return { ...paragraph, highlights: addHighlight(paragraph.highlights ?? [], { id, color, start: from, end: to }, paragraph.text.length) };
+    });
+    if (!added) return;
+    focusHighlightRef.current = id;
+    await replaceParagraphs(next, selectedSection.id);
+  }
+
+  // Recolours a highlight, or removes it when the colour is null, wherever it is in the document.
+  async function changeHighlight(id: string, color: HighlightColor | null): Promise<void> {
+    setEditorMenu(null);
+    const root = editorRootRef.current;
+    for (const section of sections) {
+      const blocks: EditorParagraph[] = section.id === selectedSection?.id && root !== null
+        ? readEditorParagraphs(root)
+        : section.blocks.map((block) => ({ ...block, links: block.links ?? [] }));
+      if (!blocks.some((block) => block.highlights?.some((highlight) => highlight.id === id))) continue;
+      await replaceParagraphs(blocks.map((block) => block.highlights === undefined ? block : {
+        ...block,
+        highlights: color === null ? block.highlights.filter((highlight) => highlight.id !== id) : block.highlights.map((highlight) => highlight.id === id ? { ...highlight, color } : highlight)
+      }), section.id);
+    }
+  }
+
+  async function showHighlight(item: HighlightSummary): Promise<void> {
+    setShowHighlights(false);
+    focusHighlightRef.current = item.id;
+    if (item.sectionId !== selectedSection?.id) await openSection(item.sectionId);
+    else decorateHighlights();
+  }
+
+  // Puts each highlight's number on its first piece in the writing area, and brings a highlight
+  // just made or picked from the list into view.
+  function decorateHighlights(): void {
+    const root = editorRootRef.current;
+    if (root === null) return;
+    const numbers = new Map(highlightList.map((item) => [item.id, String(item.number)]));
+    const numbered = new Set<string>();
+    root.querySelectorAll<HTMLElement>("mark[data-highlight-id]").forEach((element) => {
+      const id = element.dataset.highlightId ?? "";
+      const number = numbers.get(id);
+      if (number !== undefined && !numbered.has(id)) {
+        numbered.add(id);
+        if (element.dataset.number !== number) element.dataset.number = number;
+      } else if (element.dataset.number !== undefined) {
+        delete element.dataset.number;
+      }
+    });
+    const focus = focusHighlightRef.current;
+    const target = focus === null ? null : root.querySelector<HTMLElement>(`mark[data-highlight-id="${CSS.escape(focus)}"]`);
+    if (target === null) return;
+    focusHighlightRef.current = null;
+    target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    root.querySelectorAll<HTMLElement>(`mark[data-highlight-id="${CSS.escape(focus as string)}"]`).forEach((element) => {
+      element.classList.remove("just-highlighted");
+      void element.offsetWidth;
+      element.classList.add("just-highlighted");
+    });
   }
 
   async function addSection(): Promise<void> {
@@ -575,7 +737,7 @@ export function ProjectLauncher() {
       </aside>
 
       <main className="editor-column" ref={editorColumnRef}>
-        {selectedSection === undefined ? null : <div className="editor-page" style={{ "--editor-zoom": editorZoom } as React.CSSProperties}>
+        {selectedSection === undefined ? null : <div className={`editor-page${highlightMotion ? " highlight-motion-on" : ""}`} style={{ "--editor-zoom": editorZoom } as React.CSSProperties}>
           <input
             key={`title-${selectedSection.id}`}
             className="section-title"
@@ -593,6 +755,37 @@ export function ProjectLauncher() {
               <button className="ghost-button" type="button" title="Yazıyı küçült (Ctrl −)" disabled={editorZoom === editorZoomSteps[0]} onClick={() => changeEditorZoom(-1)}>−</button>
               <button className="ghost-button zoom-value" type="button" title="Normal boyuta dön (Ctrl 0)" onClick={() => changeEditorZoom(0)}>%{Math.round(editorZoom * 100)}</button>
               <button className="ghost-button" type="button" title="Yazıyı büyüt (Ctrl +)" disabled={editorZoom === editorZoomSteps.at(-1)} onClick={() => changeEditorZoom(1)}>+</button>
+            </span>
+            <span className="highlights-control">
+              <button className="ghost-button" type="button" title="Vurgular listesi. Yazıda bir yeri seçip sağ tıklayarak vurgulayabilirsiniz." aria-expanded={showHighlights} onClick={(event) => {
+                setEditorMenu(null);
+                const rect = event.currentTarget.getBoundingClientRect();
+                setHighlightsAt((current) => current !== null ? null : { left: Math.max(8, Math.min(rect.right - 380, window.innerWidth - 388)), top: rect.bottom + 6 });
+              }}>
+                🖍 Vurgular{highlightList.length > 0 ? ` (${highlightList.length})` : ""}
+              </button>
+              {showHighlights ? (
+                <div className="highlights-panel" role="dialog" aria-label="Vurgular" style={highlightsAt ?? undefined}>
+                  {highlightList.length === 0
+                    ? <p className="muted">Henüz vurgu yok. Yazıda bir yeri seçip sağ tıklayın ve bir renk seçin.</p>
+                    : <ol>
+                      {highlightList.map((item) => (
+                        <li key={item.id}>
+                          <button className="highlight-item" type="button" title="Yazıda göster" onClick={() => void showHighlight(item)}>
+                            <span className="highlight-number" data-color={item.color}>{item.number}</span>
+                            <span className="highlight-text">{item.text}</span>
+                            {sections.length > 1 ? <span className="muted highlight-section">{sections.find((section) => section.id === item.sectionId)?.title || "Başlıksız bölüm"}</span> : null}
+                          </button>
+                          <button className="delete-button" type="button" title="Vurguyu kaldır" onClick={() => void changeHighlight(item.id, null)}>×</button>
+                        </li>
+                      ))}
+                    </ol>}
+                  <label className="highlight-motion">
+                    <input type="checkbox" checked={highlightMotion} onChange={(event) => { setHighlightMotion(event.target.checked); writeStorage(highlightMotionKey, event.target.checked ? "on" : "off"); }} />
+                    Renkler hafifçe aksın
+                  </label>
+                </div>
+              ) : null}
             </span>
             <button
               className="ghost-button"
@@ -627,6 +820,7 @@ export function ProjectLauncher() {
             onBlur={() => void flushPendingSave()}
             onOpenEvidence={openEvidence}
             onInsertImages={(files, anchor) => void insertImages(files, anchor)}
+            onContextMenu={openEditorMenu}
           />
           {sectionEvidence.length === 0 ? null : <div className="evidence-links">
             <h3>Bu bölümdeki referanslar</h3>
@@ -638,6 +832,33 @@ export function ProjectLauncher() {
           </details>}
         </div>}
       </main>
+
+      {editorMenu === null ? null : (
+        <div
+          className="editor-menu"
+          role="menu"
+          style={{ left: Math.min(editorMenu.x, window.innerWidth - 260), top: Math.min(editorMenu.y, window.innerHeight - 220) }}
+          onMouseDown={(event) => event.preventDefault()}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          {editorMenu.selection === null ? null : <>
+            <p className="menu-label">Vurgula</p>
+            <div className="highlight-swatches">
+              {highlightColors.map((color) => <button key={color.id} className="highlight-swatch" type="button" role="menuitem" data-color={color.id} title={color.name} aria-label={`${color.name} ile vurgula`} onClick={() => void highlightSelection(color.id)} />)}
+            </div>
+          </>}
+          {editorMenu.highlightId === null ? null : <>
+            <p className="menu-label">Vurgu {highlightList.find((item) => item.id === editorMenu.highlightId)?.number ?? ""}: rengini değiştir</p>
+            <div className="highlight-swatches">
+              {highlightColors.map((color) => <button key={color.id} className="highlight-swatch" type="button" role="menuitem" data-color={color.id} title={color.name} aria-label={`Rengi ${color.name} yap`} onClick={() => void changeHighlight(editorMenu.highlightId as string, color.id)} />)}
+            </div>
+            <button className="menu-item" type="button" role="menuitem" onClick={() => void changeHighlight(editorMenu.highlightId as string, null)}>Vurguyu kaldır</button>
+          </>}
+          {editorMenu.selection === null ? null : (
+            <button className="menu-item" type="button" role="menuitem" onClick={() => { document.execCommand("copy"); setEditorMenu(null); }}>Kopyala</button>
+          )}
+        </div>
+      )}
 
       <PaneSplitter onResize={(width) => { setReaderWidth(width); writeStorage(readerWidthKey, String(Math.round(width))); }} />
 
@@ -739,7 +960,7 @@ function SourceForm({ onSubmit }: { onSubmit: (form: FormData) => Promise<boolea
 // under the cursor. It remounts (via its key) when another section opens or a citation is inserted.
 // Every quote ends in a marker that cannot be typed into: the text around it stays editable, and
 // deleting the marker deletes the quote's link to the PDF.
-function EditorArea({ rootRef, figurePrefix, blocks, evidence, onInput, onBlur, onOpenEvidence, onInsertImages }: {
+function EditorArea({ rootRef, figurePrefix, blocks, evidence, onInput, onBlur, onOpenEvidence, onInsertImages, onContextMenu }: {
   rootRef: React.RefObject<HTMLDivElement | null>;
   // "Şekil 3." for the third section; each picture's own number is added by a CSS counter, so it
   // stays right when pictures are removed or moved.
@@ -750,6 +971,7 @@ function EditorArea({ rootRef, figurePrefix, blocks, evidence, onInput, onBlur, 
   onBlur: () => void;
   onOpenEvidence: (link: EvidenceLink) => void;
   onInsertImages: (files: File[], anchor: Node | null) => void;
+  onContextMenu: (event: React.MouseEvent<HTMLDivElement>) => void;
 }) {
   const [initial] = useState(() => ({ blocks, evidence }));
   const evidenceRef = useRef(evidence);
@@ -802,6 +1024,7 @@ function EditorArea({ rootRef, figurePrefix, blocks, evidence, onInput, onBlur, 
         onInsertImages(files, document.caretRangeFromPoint?.(event.clientX, event.clientY)?.startContainer ?? (event.target instanceof Node ? event.target : null));
       }}
       onBlur={onBlur}
+      onContextMenu={onContextMenu}
     >
       {initial.blocks.map((block) => block.image !== undefined ? (
         <figure key={block.nodeId} className="doc-figure" data-node-id={block.nodeId} data-image={block.image} contentEditable={false}>
@@ -814,9 +1037,11 @@ function EditorArea({ rootRef, figurePrefix, blocks, evidence, onInput, onBlur, 
         </figure>
       ) : (
         <p key={block.nodeId} data-node-id={block.nodeId}>
-          {paragraphParts(block).map((part, index) => typeof part === "string"
-            ? part
-            : <EvidenceMarkerChip key={`${part.linkId}-${index}`} linkId={part.linkId} link={initial.evidence.find((link) => link.id === part.linkId)} />)}
+          {paragraphSegments(block.text, block.links ?? [], block.highlights ?? []).map((part, index) => part.kind === "marker"
+            ? <EvidenceMarkerChip key={`${part.linkId}-${index}`} linkId={part.linkId} link={initial.evidence.find((link) => link.id === part.linkId)} />
+            : part.highlight === undefined
+              ? part.text
+              : <mark key={`${part.highlight.id}-${index}`} className="doc-highlight" data-highlight-id={part.highlight.id} data-color={part.highlight.color}>{part.text}</mark>)}
         </p>
       ))}
     </div>
@@ -837,31 +1062,38 @@ function EvidenceMarkerChip({ linkId, link }: { linkId: string; link: EvidenceLi
   );
 }
 
-function paragraphParts(block: DocumentBlock): Array<string | { linkId: string }> {
-  const parts: Array<string | { linkId: string }> = [];
-  let position = 0;
-  for (const link of [...(block.links ?? [])].sort((a, b) => a.offset - b.offset)) {
-    if (link.offset > position) parts.push(block.text.slice(position, link.offset));
-    parts.push({ linkId: link.linkId });
-    position = Math.max(position, link.offset);
-  }
-  if (position < block.text.length) parts.push(block.text.slice(position));
-  return parts;
-}
-
 // Reads the writing area back into paragraphs, recording where each marker sits in the text.
 function readEditorParagraphs(root: HTMLElement): EditorParagraph[] {
   return readEditorBlocks(root, null).paragraphs;
 }
 
+// A place in the writing area (as a selection gives it) turned into a paragraph of the returned
+// list and a character position in its text.
+interface TextPosition {
+  paragraph: number;
+  offset: number;
+}
+
+const cleanText = (text: string) => text.replace(/\u00a0/g, " ").replace(/\u200b/g, "");
+
 // Also reports where something inserted just after the anchor node's paragraph would go in the
-// returned list: the end when there is no anchor.
-function readEditorBlocks(root: HTMLElement, anchor: Node | null): { paragraphs: EditorParagraph[]; insertAt: number } {
+// returned list (the end when there is no anchor), and where the given DOM points fall in the text.
+function readEditorBlocks(root: HTMLElement, anchor: Node | null, points: ReadonlyArray<{ node: Node; offset: number }> = []): { paragraphs: EditorParagraph[]; insertAt: number; positions: Array<TextPosition | null> } {
   const blocks: Array<{ paragraph: EditorParagraph; node: Node }> = [];
+  const found = new Map<number, { paragraph: EditorParagraph; offset: number }>();
+  const mark = (node: Node, childIndex: number, paragraph: EditorParagraph, offset: number): void => {
+    points.forEach((point, index) => {
+      if (point.node === node && point.offset === childIndex && !found.has(index)) found.set(index, { paragraph, offset });
+    });
+  };
   let loose: EditorParagraph | null = null;
   const collect = (node: Node, paragraph: EditorParagraph): void => {
     if (node.nodeType === Node.TEXT_NODE) {
-      paragraph.text += (node.textContent ?? "").replace(/\u00a0/g, " ").replace(/\u200b/g, "");
+      const raw = node.textContent ?? "";
+      points.forEach((point, index) => {
+        if (point.node === node && !found.has(index)) found.set(index, { paragraph, offset: paragraph.text.length + cleanText(raw.slice(0, point.offset)).length });
+      });
+      paragraph.text += cleanText(raw);
       return;
     }
     if (!(node instanceof HTMLElement)) return;
@@ -871,7 +1103,17 @@ function readEditorBlocks(root: HTMLElement, anchor: Node | null): { paragraphs:
       return;
     }
     if (node.tagName === "BR" || node.tagName === "FIGURE") return;
-    node.childNodes.forEach((child) => collect(child, paragraph));
+    const highlightId = node.getAttribute("data-highlight-id");
+    const start = paragraph.text.length;
+    node.childNodes.forEach((child, index) => {
+      mark(node, index, paragraph, paragraph.text.length);
+      collect(child, paragraph);
+    });
+    mark(node, node.childNodes.length, paragraph, paragraph.text.length);
+    const color = node.getAttribute("data-color");
+    if (highlightId !== null && isHighlightColor(color) && paragraph.text.length > start) {
+      paragraph.highlights = [...(paragraph.highlights ?? []), { id: highlightId, color, start, end: paragraph.text.length }];
+    }
   };
   root.childNodes.forEach((node) => {
     if (node instanceof HTMLElement && node.tagName === "FIGURE") {
@@ -895,13 +1137,28 @@ function readEditorBlocks(root: HTMLElement, anchor: Node | null): { paragraphs:
     loose = null;
     const nodeId = node.getAttribute("data-node-id");
     const paragraph: EditorParagraph = { ...(nodeId === null ? {} : { nodeId }), text: "", links: [] };
-    node.childNodes.forEach((child) => collect(child, paragraph));
+    collect(node, paragraph);
     blocks.push({ paragraph, node });
+  });
+  // A point between the area's own children (a whole-paragraph selection) is the start of the next
+  // paragraph, or the end of the last one.
+  points.forEach((point, index) => {
+    if (point.node !== root || found.has(index)) return;
+    const next = blocks.find((block) => block.node === root.childNodes[point.offset]);
+    const last = blocks.at(-1);
+    if (next !== undefined) found.set(index, { paragraph: next.paragraph, offset: 0 });
+    else if (last !== undefined) found.set(index, { paragraph: last.paragraph, offset: last.paragraph.text.length });
   });
   const anchorBlock = anchor === null ? -1 : blocks.findIndex((block) => block.node === anchor || block.node.contains(anchor));
   const kept = blocks.filter((block) => block.paragraph.image !== undefined || block.paragraph.text.trim().length > 0 || block.paragraph.links.length > 0);
   const insertAt = anchorBlock < 0 ? kept.length : kept.filter((block) => blocks.indexOf(block) <= anchorBlock).length;
-  return { paragraphs: kept.map((block) => block.paragraph), insertAt };
+  const paragraphs = kept.map((block) => block.paragraph);
+  const positions = points.map((_point, index) => {
+    const place = found.get(index);
+    const paragraph = place === undefined ? -1 : paragraphs.indexOf(place.paragraph);
+    return place === undefined || paragraph < 0 ? null : { paragraph, offset: place.offset };
+  });
+  return { paragraphs, insertAt, positions };
 }
 
 function ParaphraseDialog({ selection, sourceTitle, sections, defaultSectionId, hasApiKey, onOpenSettings, onClose, onInsert }: {

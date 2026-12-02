@@ -1079,6 +1079,7 @@ blockquote {
 .editor-meta {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: space-between;
   margin: 0.15rem 0 1.2rem;
@@ -1194,4 +1195,227 @@ blockquote {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   min-width: 3.4rem;
+}
+
+/* Coloured highlights in the writing area: soft, slightly grainy colour fades. */
+[data-color="kiyi"] { --hl: linear-gradient(100deg, #cfe7c6 0%, #9ccfca 45%, #a9d3c9 60%, #e4ebb4 100%); --hl-ink: #2f6b66; }
+[data-color="nane"] { --hl: linear-gradient(100deg, #def2d3 0%, #b4e0c4 50%, #a3d8c6 100%); --hl-ink: #2e6b4a; }
+[data-color="deniz"] { --hl: linear-gradient(100deg, #c6e8ee 0%, #9fd0de 50%, #8fbfd8 100%); --hl-ink: #285f7a; }
+[data-color="limon"] { --hl: linear-gradient(100deg, #faf3b8 0%, #eef0b0 50%, #d4eab8 100%); --hl-ink: #6a6416; }
+[data-color="seftali"] { --hl: linear-gradient(100deg, #fde6c8 0%, #fccfb6 50%, #f6b9a8 100%); --hl-ink: #8a4a2c; }
+[data-color="gul"] { --hl: linear-gradient(100deg, #fbdbe6 0%, #f5c3d6 50%, #ecaecb 100%); --hl-ink: #853a5c; }
+[data-color="lavanta"] { --hl: linear-gradient(100deg, #ebe3f8 0%, #d3d3f3 50%, #bccbef 100%); --hl-ink: #4b4f8f; }
+
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+}
+
+.doc-highlight {
+  color: inherit;
+  background-image: var(--grain), var(--hl);
+  background-size: 140px 140px, 220% 100%;
+  background-position: 0 0, 0% 50%;
+  background-repeat: repeat, no-repeat;
+  border-radius: 0.28em;
+  padding: 0.04em 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.highlight-motion-on .doc-highlight {
+  animation: highlight-flow 7s ease-in-out infinite alternate;
+}
+
+.doc-highlight.just-highlighted {
+  animation: highlight-draw 0.6s ease-out;
+}
+
+.highlight-motion-on .doc-highlight.just-highlighted {
+  animation: highlight-draw 0.6s ease-out, highlight-flow 7s ease-in-out 0.6s infinite alternate;
+}
+
+@keyframes highlight-flow {
+  from { background-position: 0 0, 0% 50%; }
+  to { background-position: 0 0, 100% 50%; }
+}
+
+@keyframes highlight-draw {
+  from { background-size: 140px 140px, 0% 100%; }
+  to { background-size: 140px 140px, 220% 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight-motion-on .doc-highlight,
+  .doc-highlight.just-highlighted { animation: none; }
+}
+
+/* The highlight's number, on its first piece only. */
+.doc-highlight[data-number]::before {
+  content: attr(data-number);
+  display: inline-block;
+  min-width: 1.35em;
+  margin-right: 0.3em;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  background: var(--hl-ink);
+  color: #fff;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 0.62em;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  vertical-align: 0.25em;
+  user-select: none;
+}
+
+.editor-menu {
+  position: fixed;
+  z-index: 60;
+  width: 248px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.editor-menu .menu-label {
+  margin: 2px 4px 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.highlight-swatches {
+  display: flex;
+  gap: 6px;
+  padding: 0 4px 8px;
+}
+
+.highlight-swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 8%);
+  border-radius: 50%;
+  background-image: var(--grain), var(--hl);
+  background-size: 140px 140px, 100% 100%;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.highlight-swatch:hover,
+.highlight-swatch:focus-visible {
+  transform: scale(1.15);
+  outline: 2px solid var(--hl-ink);
+  outline-offset: 1px;
+}
+
+.editor-menu .menu-item {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-menu .menu-item:hover {
+  background: var(--surface-hover);
+}
+
+.highlights-control {
+  position: relative;
+}
+
+.editor-meta .ghost-button {
+  white-space: nowrap;
+}
+
+.highlights-panel {
+  position: fixed;
+  z-index: 50;
+  width: min(380px, calc(100vw - 16px));
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.9rem;
+}
+
+.highlights-panel ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlights-panel li {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.highlight-item {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.highlight-item:hover {
+  background: var(--surface-hover);
+}
+
+.highlight-number {
+  flex: none;
+  min-width: 1.7em;
+  padding: 0.1em 0.4em;
+  border-radius: 999px;
+  background-image: var(--grain), var(--hl);
+  color: var(--hl-ink);
+  font-weight: 700;
+  text-align: center;
+}
+
+.highlight-text {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.highlight-section {
+  flex: none;
+  max-width: 8em;
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.highlight-motion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 6px 0;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.82rem;
 }
