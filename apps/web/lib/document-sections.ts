@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { type Highlight, isHighlightColor, isHighlightId, normalizeHighlights, paragraphSegments } from "./document-highlights";
+import { type Highlight, isHighlightColor, isHighlightId, isHighlightShape, normalizeHighlights, paragraphSegments } from "./document-highlights";
 
 // The main document is stored as `{ type: "doc", content: [section, ...] }`, where every section
 // carries its own title and paragraphs. Documents saved before sections existed hold paragraphs
@@ -158,7 +158,7 @@ function readParagraph(node: unknown): DocumentParagraph[] {
     } else if (typeof child.text === "string") {
       const mark = Array.isArray(child.marks) ? child.marks.find((candidate) => isRecord(candidate) && candidate.type === "highlight") : undefined;
       const attrs = isRecord(mark) && isRecord(mark.attrs) ? mark.attrs : undefined;
-      if (attrs !== undefined && isHighlightId(attrs.id) && isHighlightColor(attrs.color)) highlights.push({ id: attrs.id, color: attrs.color, start: text.length, end: text.length + child.text.length });
+      if (attrs !== undefined && isHighlightId(attrs.id) && isHighlightColor(attrs.color)) highlights.push({ id: attrs.id, color: attrs.color, ...(isHighlightShape(attrs.shape) ? { shape: attrs.shape } : {}), start: text.length, end: text.length + child.text.length });
       text += child.text;
     }
   }

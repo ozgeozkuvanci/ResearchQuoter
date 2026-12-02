@@ -3,7 +3,7 @@
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { addHighlight, type Highlight, type HighlightColor, highlightColors, type HighlightSummary, isHighlightColor, listHighlights, paragraphSegments } from "../lib/document-highlights";
+import { addHighlight, type Highlight, type HighlightColor, highlightColors, type HighlightShape, highlightShapes, type HighlightSummary, isHighlightColor, isHighlightShape, listHighlights, paragraphSegments } from "../lib/document-highlights";
 import { type PdfDetails, readPdfDetails } from "./pdf-metadata";
 import { readStorage, writeStorage } from "./browser-storage";
 import { PdfReader, type SelectionAction } from "./pdf-reader";
@@ -83,6 +83,8 @@ const editorZoomKey = "research-workspace.editor-zoom";
 const editorZoomSteps = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2];
 const viewKey = "research-workspace.view";
 const highlightMotionKey = "research-workspace.highlight-motion";
+const highlightShapeKey = "research-workspace.highlight-shape";
+const highlightColorKey = "research-workspace.highlight-color";
 
 // The right-click menu of the writing area: what was selected (read into paragraphs and positions
 // when the menu opened) and the highlight under the pointer.
@@ -136,6 +138,9 @@ export function ProjectLauncher() {
   const showHighlights = highlightsAt !== null;
   const setShowHighlights = (show: boolean | ((current: boolean) => boolean)) => setHighlightsAt((current) => (typeof show === "function" ? show(current !== null) : show) ? current : null);
   const [highlightMotion, setHighlightMotion] = useState(true);
+  // The shape new highlights get, and the colour last used (shown in the shape previews).
+  const [highlightShape, setHighlightShape] = useState<HighlightShape>("firca");
+  const [lastHighlightColor, setLastHighlightColor] = useState<HighlightColor>("kiyi");
   const focusHighlightRef = useRef<string | null>(null);
   const editorParagraphsRef = useRef<EditorParagraph[]>([]);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -203,6 +208,10 @@ export function ProjectLauncher() {
     const storedZoom = Number(readStorage(editorZoomKey));
     if (editorZoomSteps.includes(storedZoom)) setEditorZoom(storedZoom);
     setHighlightMotion(readStorage(highlightMotionKey) !== "off");
+    const storedShape = readStorage(highlightShapeKey);
+    if (isHighlightShape(storedShape)) setHighlightShape(storedShape);
+    const storedColor = readStorage(highlightColorKey);
+    if (isHighlightColor(storedColor)) setLastHighlightColor(storedColor);
     setReading(readStorage(viewKey) === "reading");
     void loadProjects();
     void fetch("/api/settings").then(async (response) => response.ok ? response.json() : { hasApiKey: false }).then((payload: { hasApiKey: boolean; figureLabel?: string }) => {
@@ -454,6 +463,9 @@ export function ProjectLauncher() {
     setEditorMenu(null);
     if (picked == null || selectedSection === undefined) return;
     const { paragraphs, start, end } = picked;
+    setLastHighlightColor(color);
+    writeStorage(highlightColorKey, color);
+    const shape = highlightShape === "duz" ? {} : { shape: highlightShape };
     const id = crypto.randomUUID();
     let added = false;
     const next = paragraphs.map((paragraph, index) => {
@@ -464,15 +476,16 @@ export function ProjectLauncher() {
       while (to > from && /\s/.test(paragraph.text[to - 1] ?? "")) to -= 1;
       if (to <= from) return paragraph;
       added = true;
-      return { ...paragraph, highlights: addHighlight(paragraph.highlights ?? [], { id, color, start: from, end: to }, paragraph.text.length) };
+      return { ...paragraph, highlights: addHighlight(paragraph.highlights ?? [], { id, color, ...shape, start: from, end: to }, paragraph.text.length) };
     });
     if (!added) return;
     focusHighlightRef.current = id;
     await replaceParagraphs(next, selectedSection.id);
   }
 
-  // Recolours a highlight, or removes it when the colour is null, wherever it is in the document.
-  async function changeHighlight(id: string, color: HighlightColor | null): Promise<void> {
+  // Recolours or reshapes a highlight, or removes it when the change is null, wherever it is in the
+  // document.
+  async function changeHighlight(id: string, change: { color?: HighlightColor; shape?: HighlightShape } | null): Promise<void> {
     setEditorMenu(null);
     const root = editorRootRef.current;
     for (const section of sections) {
@@ -482,7 +495,7 @@ export function ProjectLauncher() {
       if (!blocks.some((block) => block.highlights?.some((highlight) => highlight.id === id))) continue;
       await replaceParagraphs(blocks.map((block) => block.highlights === undefined ? block : {
         ...block,
-        highlights: color === null ? block.highlights.filter((highlight) => highlight.id !== id) : block.highlights.map((highlight) => highlight.id === id ? { ...highlight, color } : highlight)
+        highlights: change === null ? block.highlights.filter((highlight) => highlight.id !== id) : block.highlights.map((highlight) => highlight.id === id ? { ...highlight, ...change } : highlight)
       }), section.id);
     }
   }
@@ -837,20 +850,36 @@ export function ProjectLauncher() {
         <div
           className="editor-menu"
           role="menu"
-          style={{ left: Math.min(editorMenu.x, window.innerWidth - 260), top: Math.min(editorMenu.y, window.innerHeight - 220) }}
+          style={{ left: Math.min(editorMenu.x, window.innerWidth - 300), top: Math.min(editorMenu.y, window.innerHeight - (editorMenu.selection !== null && editorMenu.highlightId !== null ? 420 : 250)) }}
           onMouseDown={(event) => event.preventDefault()}
           onContextMenu={(event) => event.preventDefault()}
         >
           {editorMenu.selection === null ? null : <>
-            <p className="menu-label">Vurgula</p>
+            <p className="menu-label">Vurgula: önce şekil, sonra renk</p>
+            <div className="highlight-shapes">
+              {highlightShapes.map((shape) => (
+                <button key={shape.id} className="shape-option" type="button" aria-pressed={highlightShape === shape.id} title={shape.name} onClick={() => { setHighlightShape(shape.id); writeStorage(highlightShapeKey, shape.id); }}>
+                  <mark className="doc-highlight" data-color={lastHighlightColor} data-shape={shape.id}>Abc</mark>
+                  <span>{shape.name}</span>
+                </button>
+              ))}
+            </div>
             <div className="highlight-swatches">
               {highlightColors.map((color) => <button key={color.id} className="highlight-swatch" type="button" role="menuitem" data-color={color.id} title={color.name} aria-label={`${color.name} ile vurgula`} onClick={() => void highlightSelection(color.id)} />)}
             </div>
           </>}
           {editorMenu.highlightId === null ? null : <>
-            <p className="menu-label">Vurgu {highlightList.find((item) => item.id === editorMenu.highlightId)?.number ?? ""}: rengini değiştir</p>
+            <p className="menu-label">Vurgu {highlightList.find((item) => item.id === editorMenu.highlightId)?.number ?? ""}: şeklini ya da rengini değiştir</p>
+            <div className="highlight-shapes">
+              {highlightShapes.map((shape) => (
+                <button key={shape.id} className="shape-option" type="button" role="menuitem" title={shape.name} onClick={() => void changeHighlight(editorMenu.highlightId as string, { shape: shape.id })}>
+                  <mark className="doc-highlight" data-color={highlightList.find((item) => item.id === editorMenu.highlightId)?.color ?? lastHighlightColor} data-shape={shape.id}>Abc</mark>
+                  <span>{shape.name}</span>
+                </button>
+              ))}
+            </div>
             <div className="highlight-swatches">
-              {highlightColors.map((color) => <button key={color.id} className="highlight-swatch" type="button" role="menuitem" data-color={color.id} title={color.name} aria-label={`Rengi ${color.name} yap`} onClick={() => void changeHighlight(editorMenu.highlightId as string, color.id)} />)}
+              {highlightColors.map((color) => <button key={color.id} className="highlight-swatch" type="button" role="menuitem" data-color={color.id} title={color.name} aria-label={`Rengi ${color.name} yap`} onClick={() => void changeHighlight(editorMenu.highlightId as string, { color: color.id })} />)}
             </div>
             <button className="menu-item" type="button" role="menuitem" onClick={() => void changeHighlight(editorMenu.highlightId as string, null)}>Vurguyu kaldır</button>
           </>}
@@ -1041,7 +1070,7 @@ function EditorArea({ rootRef, figurePrefix, blocks, evidence, onInput, onBlur, 
             ? <EvidenceMarkerChip key={`${part.linkId}-${index}`} linkId={part.linkId} link={initial.evidence.find((link) => link.id === part.linkId)} />
             : part.highlight === undefined
               ? part.text
-              : <mark key={`${part.highlight.id}-${index}`} className="doc-highlight" data-highlight-id={part.highlight.id} data-color={part.highlight.color}>{part.text}</mark>)}
+              : <mark key={`${part.highlight.id}-${index}`} className="doc-highlight" data-highlight-id={part.highlight.id} data-color={part.highlight.color} data-shape={part.highlight.shape ?? "duz"}>{part.text}</mark>)}
         </p>
       ))}
     </div>
@@ -1111,8 +1140,9 @@ function readEditorBlocks(root: HTMLElement, anchor: Node | null, points: Readon
     });
     mark(node, node.childNodes.length, paragraph, paragraph.text.length);
     const color = node.getAttribute("data-color");
+    const shape = node.getAttribute("data-shape");
     if (highlightId !== null && isHighlightColor(color) && paragraph.text.length > start) {
-      paragraph.highlights = [...(paragraph.highlights ?? []), { id: highlightId, color, start, end: paragraph.text.length }];
+      paragraph.highlights = [...(paragraph.highlights ?? []), { id: highlightId, color, ...(isHighlightShape(shape) ? { shape } : {}), start, end: paragraph.text.length }];
     }
   };
   root.childNodes.forEach((node) => {

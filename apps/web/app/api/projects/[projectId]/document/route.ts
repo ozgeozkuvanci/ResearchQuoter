@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 
 import { getDevelopmentProjectContext } from "../../../../../lib/development-context";
 import { isImageFileName } from "../../../../../lib/document-images";
-import { type Highlight, isHighlightColor, isHighlightId } from "../../../../../lib/document-highlights";
+import { type Highlight, isHighlightColor, isHighlightId, isHighlightShape } from "../../../../../lib/document-highlights";
 import { type EvidenceMarker, readSections, replaceSectionBlocks, replaceSectionText, sectionLinkIds, sectionText, withLegacyMarkers, writeSections } from "../../../../../lib/document-sections";
 
 export const runtime = "nodejs";
@@ -171,5 +171,5 @@ function isParagraph(value: unknown): boolean {
 function isHighlight(value: unknown): boolean {
   if (typeof value !== "object" || value === null) return false;
   const highlight = value as Record<string, unknown>;
-  return isHighlightId(highlight.id) && isHighlightColor(highlight.color) && Number.isInteger(highlight.start) && Number.isInteger(highlight.end);
+  return isHighlightId(highlight.id) && isHighlightColor(highlight.color) && (highlight.shape === undefined || isHighlightShape(highlight.shape)) && Number.isInteger(highlight.start) && Number.isInteger(highlight.end);
 }

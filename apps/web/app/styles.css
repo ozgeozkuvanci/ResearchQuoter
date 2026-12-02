@@ -1210,16 +1210,50 @@ blockquote {
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
 }
 
+/* Three layers: grain on top, then a page-coloured overlay that cuts the band into its shape
+   (it sits under the text, so the text itself is never clipped), then the colour fade. */
 .doc-highlight {
+  --ov: none;
+  --ov-size: 100% 100%;
+  --ov-repeat: no-repeat;
+  --hl-h: 100%;
+  --hl-y: 50%;
   color: inherit;
-  background-image: var(--grain), var(--hl);
-  background-size: 140px 140px, 220% 100%;
-  background-position: 0 0, 0% 50%;
-  background-repeat: repeat, no-repeat;
+  background-color: transparent;
+  background-image: var(--grain), var(--ov), var(--hl);
+  background-size: 140px 140px, var(--ov-size), 220% var(--hl-h);
+  background-position: 0 0, 0 0, 0% var(--hl-y);
+  background-repeat: repeat, var(--ov-repeat), no-repeat;
   border-radius: 0.28em;
   padding: 0.04em 0.1em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+/* A marker swipe: lower, with uneven rounded ends that fade out. */
+.doc-highlight[data-shape="firca"] {
+  --ov: linear-gradient(90deg, var(--surface) 0, rgb(255 255 255 / 0%) 0.4em, rgb(255 255 255 / 0%) calc(100% - 0.5em), var(--surface) 100%);
+  --hl-h: 82%;
+  --hl-y: 80%;
+  border-radius: 0.2em 0.75em 0.3em 0.85em / 0.65em 0.3em 0.75em 0.35em;
+  padding: 0.04em 0.3em;
+  margin: 0 -0.12em;
+}
+
+/* Gently wavy top and bottom edges. */
+.doc-highlight[data-shape="dalga"] {
+  --ov: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0 0H20V6Q15 10 10 6T0 6Z M0 40H20V34Q15 38 10 34T0 34Z'/%3E%3C/svg%3E");
+  --ov-size: 1.05em 100%;
+  --ov-repeat: repeat-x;
+  border-radius: 0.15em;
+  padding: 0.08em 0.12em;
+}
+
+/* A band that bends slightly upwards, like a quick hand stroke. */
+.doc-highlight[data-shape="kavis"] {
+  --ov: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0 0H100V7Q52 -3 0 10Z M0 40H100V34Q48 29 0 38Z'/%3E%3C/svg%3E");
+  border-radius: 0.5em 0.9em 0.6em 0.8em;
+  padding: 0.1em 0.3em;
 }
 
 .highlight-motion-on .doc-highlight {
@@ -1227,21 +1261,22 @@ blockquote {
 }
 
 .doc-highlight.just-highlighted {
-  animation: highlight-draw 0.6s ease-out;
+  animation: highlight-draw 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
 .highlight-motion-on .doc-highlight.just-highlighted {
-  animation: highlight-draw 0.6s ease-out, highlight-flow 7s ease-in-out 0.6s infinite alternate;
+  animation: highlight-draw 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), highlight-flow 7s ease-in-out 0.7s infinite alternate;
 }
 
 @keyframes highlight-flow {
-  from { background-position: 0 0, 0% 50%; }
-  to { background-position: 0 0, 100% 50%; }
+  from { background-position: 0 0, 0 0, 0% var(--hl-y); }
+  to { background-position: 0 0, 0 0, 100% var(--hl-y); }
 }
 
+/* The colour sweeps in from the left. */
 @keyframes highlight-draw {
-  from { background-size: 140px 140px, 0% 100%; }
-  to { background-size: 140px 140px, 220% 100%; }
+  from { background-size: 140px 140px, var(--ov-size), 0% var(--hl-h); }
+  to { background-size: 140px 140px, var(--ov-size), 220% var(--hl-h); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1271,7 +1306,7 @@ blockquote {
 .editor-menu {
   position: fixed;
   z-index: 60;
-  width: 248px;
+  width: 288px;
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -1418,4 +1453,42 @@ blockquote {
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 0.82rem;
+}
+
+.highlight-shapes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 0 4px 8px;
+}
+
+.shape-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.shape-option .doc-highlight {
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+}
+
+/* Borders only: the shape previews are cut with a white overlay, so the button stays white. */
+.shape-option:hover {
+  border-color: var(--border);
+}
+
+.shape-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--text);
 }

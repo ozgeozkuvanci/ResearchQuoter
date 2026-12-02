@@ -3,13 +3,28 @@
 // with the same id. Highlights never overlap: a new one replaces what it covers.
 //
 // In the stored document a highlighted stretch is a text node with a `highlight` mark:
-// `{ type: "text", text, marks: [{ type: "highlight", attrs: { id, color } }] }`.
+// `{ type: "text", text, marks: [{ type: "highlight", attrs: { id, color, shape? } }] }`.
 
 export interface Highlight {
   id: string;
   start: number;
   end: number;
   color: HighlightColor;
+  // Missing means "duz", the plain rounded band.
+  shape?: HighlightShape;
+}
+
+export const highlightShapes = [
+  { id: "duz", name: "Düz" },
+  { id: "firca", name: "Fırça" },
+  { id: "dalga", name: "Dalgalı" },
+  { id: "kavis", name: "Kavisli" }
+] as const;
+
+export type HighlightShape = (typeof highlightShapes)[number]["id"];
+
+export function isHighlightShape(value: unknown): value is HighlightShape {
+  return highlightShapes.some((shape) => shape.id === value);
 }
 
 export const highlightColors = [
@@ -37,7 +52,7 @@ export function isHighlightId(value: unknown): value is string {
 export function normalizeHighlights(highlights: readonly Highlight[], textLength: number): Highlight[] {
   const result: Highlight[] = [];
   const sorted = highlights
-    .map((highlight) => ({ ...highlight, start: Math.max(0, Math.min(textLength, highlight.start)), end: Math.max(0, Math.min(textLength, highlight.end)) }))
+    .map(({ shape, ...highlight }) => ({ ...highlight, ...(shape === undefined || shape === "duz" ? {} : { shape }), start: Math.max(0, Math.min(textLength, highlight.start)), end: Math.max(0, Math.min(textLength, highlight.end)) }))
     .filter((highlight) => highlight.end > highlight.start)
     .sort((a, b) => a.start - b.start);
   for (const highlight of sorted) {
@@ -46,7 +61,7 @@ export function normalizeHighlights(highlights: readonly Highlight[], textLength
       if (highlight.end <= previous.end) continue;
       highlight.start = previous.end;
     }
-    if (previous !== undefined && previous.id === highlight.id && previous.color === highlight.color && previous.end === highlight.start) previous.end = highlight.end;
+    if (previous !== undefined && previous.id === highlight.id && previous.color === highlight.color && previous.shape === highlight.shape && previous.end === highlight.start) previous.end = highlight.end;
     else result.push(highlight);
   }
   return result;
@@ -65,7 +80,7 @@ export function addHighlight(highlights: readonly Highlight[], added: Highlight,
 }
 
 export type ParagraphSegment =
-  | { kind: "text"; text: string; highlight?: { id: string; color: HighlightColor } }
+  | { kind: "text"; text: string; highlight?: { id: string; color: HighlightColor; shape?: HighlightShape } }
   | { kind: "marker"; linkId: string };
 
 // Splits a paragraph into text runs (each with at most one highlight) and the provenance markers
@@ -86,7 +101,7 @@ export function paragraphSegments(text: string, links: ReadonlyArray<{ linkId: s
     const next = points[index + 1];
     if (next === undefined || next <= point) continue;
     const range = ranges.find((candidate) => candidate.start <= point && candidate.end >= next);
-    segments.push({ kind: "text", text: text.slice(point, next), ...(range === undefined ? {} : { highlight: { id: range.id, color: range.color } }) });
+    segments.push({ kind: "text", text: text.slice(point, next), ...(range === undefined ? {} : { highlight: { id: range.id, color: range.color, ...(range.shape === undefined ? {} : { shape: range.shape }) } }) });
   }
   return segments;
 }
