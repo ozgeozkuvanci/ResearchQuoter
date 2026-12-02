@@ -1227,7 +1227,7 @@ blockquote {
   background-position: 0 0, 0 var(--hl-y), 0% var(--hl-y);
   background-repeat: var(--ov-repeat), repeat-x, no-repeat;
   border-radius: 0.28em;
-  padding: 0.04em 0.1em;
+  padding: 0.18em 0.12em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
@@ -1235,10 +1235,10 @@ blockquote {
 /* A marker swipe: lower, with uneven rounded ends that fade out. */
 .doc-highlight[data-shape="firca"] {
   --ov: linear-gradient(90deg, var(--surface) 0, rgb(255 255 255 / 0%) 0.4em, rgb(255 255 255 / 0%) calc(100% - 0.5em), var(--surface) 100%);
-  --hl-h: 82%;
-  --hl-y: 80%;
+  --hl-h: 90%;
+  --hl-y: 75%;
   border-radius: 0.2em 0.75em 0.3em 0.85em / 0.65em 0.3em 0.75em 0.35em;
-  padding: 0.04em 0.3em;
+  padding: 0.2em 0.3em;
   margin: 0 -0.12em;
 }
 
@@ -1248,14 +1248,14 @@ blockquote {
   --ov-size: 1.05em 100%;
   --ov-repeat: repeat-x;
   border-radius: 0.15em;
-  padding: 0.08em 0.12em;
+  padding: 0.22em 0.14em;
 }
 
 /* A band that bends slightly upwards, like a quick hand stroke. */
 .doc-highlight[data-shape="kavis"] {
   --ov: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0 0H100V7Q52 -3 0 10Z M0 40H100V34Q48 29 0 38Z'/%3E%3C/svg%3E");
   border-radius: 0.5em 0.9em 0.6em 0.8em;
-  padding: 0.1em 0.3em;
+  padding: 0.25em 0.3em;
 }
 
 .highlight-motion-on .doc-highlight {
