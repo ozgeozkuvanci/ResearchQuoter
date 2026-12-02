@@ -39,6 +39,8 @@ interface PdfReaderProps {
   onPageChange?: (pageNumber: number) => void;
   // When given, the page being read is remembered under this key and the PDF reopens there.
   resumeKey?: string;
+  // Clicking a highlighted passage (without selecting text) reports which highlight it was.
+  onHighlightClick?: (id: string) => void;
 }
 
 const actionLabels: Record<SelectionAction, string> = { paraphrase: "Paraphrase", quote: "Alıntı olarak ekle", note: "Not ekle" };
@@ -53,7 +55,7 @@ interface MenuState {
 
 // Renders a PDF with selectable text. Right-clicking a selection offers to paraphrase or quote it,
 // and reports the page the selection starts on so the citation can point back to it.
-export function PdfReader({ url, jumpToPage, highlights, onSelection, actions = ["paraphrase", "quote"], maxPageWidth, zoom = 1, hideOutline = false, onDocumentInfo, onPageChange, resumeKey }: PdfReaderProps) {
+export function PdfReader({ url, jumpToPage, highlights, onSelection, actions = ["paraphrase", "quote"], maxPageWidth, zoom = 1, hideOutline = false, onDocumentInfo, onPageChange, resumeKey, onHighlightClick }: PdfReaderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [aspectRatio, setAspectRatio] = useState(1.414);
@@ -195,7 +197,7 @@ export function PdfReader({ url, jumpToPage, highlights, onSelection, actions = 
       {error === null ? null : <p className="error" role="alert">{error}</p>}
       {pdf === null && error === null ? <p className="pdf-loading">PDF yükleniyor…</p> : null}
       {pdf === null || width === 0 ? null : Array.from({ length: pdf.numPages }, (_, index) => (
-        <PdfPage key={`${url}-${index + 1}`} pdf={pdf} pageNumber={index + 1} width={width} placeholderHeight={width * aspectRatio} highlights={highlights.filter((highlight) => highlight.pageNumber === index + 1)} />
+        <PdfPage key={`${url}-${index + 1}`} pdf={pdf} pageNumber={index + 1} width={width} placeholderHeight={width * aspectRatio} highlights={highlights.filter((highlight) => highlight.pageNumber === index + 1)} onHighlightClick={onHighlightClick} />
       ))}
       {menu === null ? null : (
         <div className="context-menu" role="menu" style={{ left: menu.x, top: menu.y }} onClick={(event) => event.stopPropagation()}>
@@ -207,7 +209,7 @@ export function PdfReader({ url, jumpToPage, highlights, onSelection, actions = 
   );
 }
 
-function PdfPage({ pdf, pageNumber, width, placeholderHeight, highlights }: { pdf: PDFDocumentProxy; pageNumber: number; width: number; placeholderHeight: number; highlights: PdfHighlight[] }) {
+function PdfPage({ pdf, pageNumber, width, placeholderHeight, highlights, onHighlightClick }: { pdf: PDFDocumentProxy; pageNumber: number; width: number; placeholderHeight: number; highlights: PdfHighlight[]; onHighlightClick?: ((id: string) => void) | undefined }) {
   const pageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -217,6 +219,7 @@ function PdfPage({ pdf, pageNumber, width, placeholderHeight, highlights }: { pd
   const [scale, setScale] = useState(1);
   const [textLayerVersion, setTextLayerVersion] = useState(0);
   const [marks, setMarks] = useState<HighlightRect[]>([]);
+  const [overMark, setOverMark] = useState(false);
   const highlightKey = highlights.map((highlight) => `${highlight.id}:${highlight.kind}:${highlight.text}`).join("|");
 
   useEffect(() => {
@@ -280,8 +283,30 @@ function PdfPage({ pdf, pageNumber, width, placeholderHeight, highlights }: { pd
     // highlightKey stands for the highlights' content, so a new array with the same quotes is no change.
   }, [textLayerVersion, highlightKey]);
 
+  // The highlighted passage under the pointer, if any (the text layer sits on top of the marks).
+  function markAt(event: React.MouseEvent): HighlightRect | undefined {
+    const origin = pageRef.current?.getBoundingClientRect();
+    if (origin === undefined) return undefined;
+    const x = event.clientX - origin.left;
+    const y = event.clientY - origin.top;
+    return marks.find((mark) => x >= mark.left && x <= mark.left + mark.width && y >= mark.top && y <= mark.top + mark.height);
+  }
+
   return (
-    <div className="pdf-page" data-page={pageNumber} ref={pageRef} style={{ width, height, "--total-scale-factor": scale } as React.CSSProperties}>
+    <div
+      className={`pdf-page${overMark ? " over-highlight" : ""}`}
+      data-page={pageNumber}
+      ref={pageRef}
+      style={{ width, height, "--total-scale-factor": scale } as React.CSSProperties}
+      onMouseMove={onHighlightClick === undefined || marks.length === 0 ? undefined : (event) => setOverMark(markAt(event) !== undefined)}
+      onMouseLeave={() => setOverMark(false)}
+      onClick={onHighlightClick === undefined ? undefined : (event) => {
+        // A click that ends a text selection is for selecting, not for jumping.
+        if ((window.getSelection()?.toString().trim() ?? "") !== "") return;
+        const mark = markAt(event);
+        if (mark !== undefined) onHighlightClick(mark.id);
+      }}
+    >
       <canvas ref={canvasRef} />
       <div className="highlight-layer" aria-hidden="true">
         {marks.map((mark, index) => <div key={`${mark.id}-${index}`} className={`pdf-highlight ${mark.kind}`} style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height }} />)}

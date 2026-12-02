@@ -1765,3 +1765,10 @@ blockquote {
   margin: 0;
   padding: 0;
 }
+
+/* A quoted passage in the PDF can be clicked to go to it in the writing. */
+.pdf-page.over-highlight,
+.pdf-page.over-highlight .textLayer,
+.pdf-page.over-highlight .textLayer span {
+  cursor: pointer;
+}

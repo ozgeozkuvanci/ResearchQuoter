@@ -27,6 +27,8 @@ interface ReadingViewProps {
   sourceId: string;
   // Passages already paraphrased or quoted into the text, shown as in the writing screen.
   quoteHighlights: PdfHighlight[];
+  // Clicking a quoted passage in the PDF goes to it in the writing.
+  onQuoteClick?: (linkId: string) => void;
   onSourceChange: (sourceId: string) => void;
   // Paraphrase and quote open the same dialog as in the writing screen.
   onPassage: (action: SelectionAction, text: string, pageNumber: number) => void;
@@ -43,7 +45,7 @@ const zoomSteps = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
 
 // A quiet screen for reading one PDF and writing notes beside it. Each note belongs to the page it
 // was written on and, when it was started from a selection, to that passage too.
-export function ReadingView({ projectId, sources, sourceId, quoteHighlights, onSourceChange, onPassage, onClose, onNotesChanged, notify }: ReadingViewProps) {
+export function ReadingView({ projectId, sources, sourceId, quoteHighlights, onQuoteClick, onSourceChange, onPassage, onClose, onNotesChanged, notify }: ReadingViewProps) {
   const source = sources.find((item) => item.id === sourceId) ?? sources[0];
   const [zoom, setZoom] = useState(1);
   const [showNotes, setShowNotes] = useState(true);
@@ -199,6 +201,7 @@ export function ReadingView({ projectId, sources, sourceId, quoteHighlights, onS
           onDocumentInfo={setInfo}
           onPageChange={setCurrentPage}
           resumeKey={source.id}
+          onHighlightClick={(id) => { if (quoteHighlights.some((highlight) => highlight.id === id)) onQuoteClick?.(id); }}
         />
       </section>
 

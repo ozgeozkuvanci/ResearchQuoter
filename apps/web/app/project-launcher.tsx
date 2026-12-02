@@ -509,12 +509,21 @@ export function ProjectLauncher() {
   }
 
   // Shows a reference's marker in the writing area and its passage in the PDF.
-  async function showReference(sectionId: string, link: EvidenceLink): Promise<void> {
+  async function showReference(sectionId: string, link: EvidenceLink, openInPdf = true): Promise<void> {
     setReferencesAt(null);
     focusMarkerRef.current = link.id;
-    openEvidence(link);
+    if (openInPdf) openEvidence(link);
     if (sectionId !== selectedSection?.id) await openSection(sectionId);
     else decorateHighlights();
+  }
+
+  // Clicking a quoted passage in the PDF brings its marker in the writing into view.
+  async function showReferenceFromPdf(linkId: string): Promise<void> {
+    const link = evidence.find((candidate) => candidate.id === linkId);
+    const section = sections.find((candidate) => (liveSection?.id === candidate.id ? liveSection : candidate).blocks.some((block) => (block.links ?? []).some((marker) => marker.linkId === linkId)));
+    if (link === undefined || section === undefined) return;
+    if (reading) await switchView(false);
+    await showReference(section.id, link, false);
   }
 
   async function showHighlight(item: HighlightSummary): Promise<void> {
@@ -708,6 +717,7 @@ export function ProjectLauncher() {
           onPassage={handleSelection}
           onClose={() => void switchView(false)}
           onNotesChanged={() => loadSources(selectedProjectId)}
+          onQuoteClick={(linkId) => void showReferenceFromPdf(linkId)}
           notify={notify}
         />
         {message === null ? null : <p className={`toast ${message.kind}`} role="status" onClick={() => setMessage(null)}>{message.text}</p>}
@@ -958,7 +968,7 @@ export function ProjectLauncher() {
         )}
         {selectedSource === undefined
           ? <p className="muted reader-empty">Bir PDF seçin ya da soldan + ile ekleyin.</p>
-          : <PdfReader url={selectedSource.pdfUrl} jumpToPage={jumpToPage} highlights={highlights} onSelection={handleSelection} resumeKey={selectedSource.id} />}
+          : <PdfReader url={selectedSource.pdfUrl} jumpToPage={jumpToPage} highlights={highlights} onSelection={handleSelection} resumeKey={selectedSource.id} onHighlightClick={(linkId) => void showReferenceFromPdf(linkId)} />}
       </section>
 
       {dialogs}
