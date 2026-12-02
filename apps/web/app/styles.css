@@ -1210,8 +1210,8 @@ blockquote {
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
 }
 
-/* Three layers: grain on top, then a page-coloured overlay that cuts the band into its shape
-   (it sits under the text, so the text itself is never clipped), then the colour fade. */
+/* Three layers: a page-coloured overlay on top that cuts the band into its shape (it sits under
+   the text, so the text itself is never clipped), then the grain, then the colour fade. */
 .doc-highlight {
   --ov: none;
   --ov-size: 100% 100%;
@@ -1220,10 +1220,10 @@ blockquote {
   --hl-y: 50%;
   color: inherit;
   background-color: transparent;
-  background-image: var(--grain), var(--ov), var(--hl);
-  background-size: 140px 140px, var(--ov-size), 220% var(--hl-h);
+  background-image: var(--ov), var(--grain), var(--hl);
+  background-size: var(--ov-size), 140px 140px, 220% var(--hl-h);
   background-position: 0 0, 0 0, 0% var(--hl-y);
-  background-repeat: repeat, var(--ov-repeat), no-repeat;
+  background-repeat: var(--ov-repeat), repeat, no-repeat;
   border-radius: 0.28em;
   padding: 0.04em 0.1em;
   -webkit-box-decoration-break: clone;
@@ -1275,8 +1275,8 @@ blockquote {
 
 /* The colour sweeps in from the left. */
 @keyframes highlight-draw {
-  from { background-size: 140px 140px, var(--ov-size), 0% var(--hl-h); }
-  to { background-size: 140px 140px, var(--ov-size), 220% var(--hl-h); }
+  from { background-size: var(--ov-size), 140px 140px, 0% var(--hl-h); }
+  to { background-size: var(--ov-size), 140px 140px, 220% var(--hl-h); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1287,19 +1287,13 @@ blockquote {
 /* The highlight's number, on its first piece only. */
 .doc-highlight[data-number]::before {
   content: attr(data-number);
-  display: inline-block;
-  min-width: 1.35em;
-  margin-right: 0.3em;
-  padding: 0 0.3em;
-  border-radius: 999px;
-  background: var(--hl-ink);
-  color: #fff;
+  margin-right: 0.18em;
+  color: var(--hl-ink);
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  font-size: 0.62em;
-  font-weight: 600;
-  line-height: 1.5;
-  text-align: center;
-  vertical-align: 0.25em;
+  font-size: 0.52em;
+  font-weight: 700;
+  line-height: 0;
+  vertical-align: 0.9em;
   user-select: none;
 }
 
