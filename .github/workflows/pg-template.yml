@@ -40,8 +40,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add apps/desktop/redist/pg-template/pg-template.tar.gz
-          git commit -m "Add PostgreSQL template data directory (built on Windows)"
-          git push
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) { git commit -m "Add PostgreSQL template data directory (built on Windows)"; git push }
       - name: Check it with CMD.EXE turned off, as a normal (non-admin) user
         shell: pwsh
         run: |
@@ -85,12 +85,20 @@ jobs:
           $here = (Get-Location).Path
           $pw = "Rq-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "!a1"
           net user rqtest $pw /add | Out-Null
+          # Lets the account run a scheduled task (log on as a batch job) without making it an admin.
+          net localgroup "Performance Log Users" rqtest /add | Out-Null
           icacls $here /grant "rqtest:(OI)(CI)F" /T /Q | Out-Null
           New-Item -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Force | Out-Null
           Set-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Name DisableCMD -Value 1 -Type DWord
           $action = New-ScheduledTaskAction -Execute "$here\node.exe" -Argument "`"$here\check.js`"" -WorkingDirectory $here
-          Register-ScheduledTask -TaskName rqcheck -Action $action -User rqtest -Password $pw -RunLevel Limited | Out-Null
-          Start-ScheduledTask -TaskName rqcheck
+          try {
+            Register-ScheduledTask -TaskName rqcheck -Action $action -User rqtest -Password $pw -RunLevel Limited -ErrorAction Stop | Out-Null
+            Start-ScheduledTask -TaskName rqcheck
+          } catch {
+            Write-Host "Scheduled task failed: $($_.Exception.Message); trying Start-Process"
+            $cred = New-Object System.Management.Automation.PSCredential("rqtest", (ConvertTo-SecureString $pw -AsPlainText -Force))
+            Start-Process -FilePath "$here\node.exe" -ArgumentList "`"$here\check.js`"" -WorkingDirectory $here -Credential $cred -WindowStyle Hidden
+          }
           for ($i = 0; $i -lt 90; $i++) {
             Start-Sleep -Seconds 2
             if ((Test-Path result.txt) -and ((Get-Content result.txt -Raw) -match "ALL GOOD|STOP FAILED|NEVER CONNECTED")) { break }
@@ -98,5 +106,5 @@ jobs:
           Remove-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Name DisableCMD
           Write-Host "---- result.txt"; Get-Content result.txt -ErrorAction SilentlyContinue
           Write-Host "---- server.log"; Get-Content server.log -ErrorAction SilentlyContinue | Select-Object -Last 15
-          Write-Host "---- task"; Get-ScheduledTaskInfo -TaskName rqcheck | Format-List LastTaskResult, LastRunTime
+          Write-Host "---- task"; Get-ScheduledTaskInfo -TaskName rqcheck -ErrorAction SilentlyContinue | Format-List LastTaskResult, LastRunTime
           if (-not ((Get-Content result.txt -Raw) -match "ALL GOOD")) { exit 1 }
