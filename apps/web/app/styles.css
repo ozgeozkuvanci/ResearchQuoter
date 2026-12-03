@@ -1772,3 +1772,41 @@ blockquote {
 .pdf-page.over-highlight .textLayer span {
   cursor: pointer;
 }
+
+.file-menu {
+  display: inline-flex;
+  position: relative;
+}
+
+.file-menu-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  left: 0;
+  padding: 0.45rem;
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  width: 19rem;
+  z-index: 60;
+}
+
+.file-menu-panel .ghost-button {
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+}
+
+.file-menu-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  margin: 0.3rem 0.45rem 0.2rem;
+}
+
+.welcome-open {
+  margin-top: 0.75rem;
+}

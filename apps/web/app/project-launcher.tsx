@@ -8,6 +8,7 @@ import { type PdfDetails, readPdfDetails } from "./pdf-metadata";
 import { readStorage, writeStorage } from "./browser-storage";
 import { PdfReader, type SelectionAction } from "./pdf-reader";
 import { type ReadingNote, ReadingView } from "./reading-view";
+import { OpenProjectFileButton, ProjectFileMenu } from "./project-file-menu";
 import { ThemeButton } from "./theme";
 
 interface Capture {
@@ -609,6 +610,12 @@ export function ProjectLauncher() {
     await loadProjects(payload.projectId);
   }
 
+  async function openedProject(project: { projectId: string; name: string }): Promise<void> {
+    await flushRef.current();
+    await loadProjects(project.projectId);
+    notify("success", `"${project.name}" projesi açıldı.`);
+  }
+
   async function saveSource(form: FormData): Promise<boolean> {
     const response = await fetch(`/api/projects/${selectedProjectId}/sources`, { method: "POST", body: form });
     const payload: unknown = await response.json();
@@ -675,6 +682,10 @@ export function ProjectLauncher() {
           <input aria-label="Proje adı" placeholder="Proje adı (ör. Tez)" value={newProjectName} onChange={(event) => setNewProjectName(event.target.value)} maxLength={160} required />
           <button type="submit">Proje oluştur</button>
         </form>
+        <p className="welcome-open">
+          Başka bilgisayardan bir proje dosyası mı getirdiniz?{" "}
+          <OpenProjectFileButton className="secondary-button" onOpened={(project) => openedProject(project)} onError={(text) => notify("error", text)} />
+        </p>
         {message === null ? null : <p className={message.kind} role="status">{message.text}</p>}
       </section>
     );
@@ -733,6 +744,16 @@ export function ProjectLauncher() {
     <div className="workspace" style={readerWidth > 0 ? { "--reader-width": `${readerWidth}px` } as React.CSSProperties : undefined}>
       <header className="topbar">
         <strong className="brand"><span className="brand-mark" aria-hidden="true">❞</span>Research Workspace</strong>
+        <ProjectFileMenu
+          projectId={selectedProjectId}
+          projectName={projects.find((project) => project.id === selectedProjectId)?.name ?? ""}
+          beforeSave={async () => {
+            if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+            await flushRef.current();
+          }}
+          onOpened={(project) => openedProject(project)}
+          notify={notify}
+        />
         <select aria-label="Aktif proje" value={selectedProjectId} onChange={(event) => setSelectedProjectId(event.target.value)}>
           {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
         </select>
