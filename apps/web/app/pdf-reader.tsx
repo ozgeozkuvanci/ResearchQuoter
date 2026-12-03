@@ -5,6 +5,7 @@ import "pdfjs-dist/web/pdf_viewer.css";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useRef, useState } from "react";
 
+import { t } from "../lib/i18n";
 import { readStorage, writeStorage } from "./browser-storage";
 import { pdfAssetOptions } from "./pdf-options";
 
@@ -96,7 +97,7 @@ export function PdfReader({ url, jumpToPage, highlights, onSelection, actions = 
         setOutline(entries);
         callbacksRef.current.onDocumentInfo?.({ numPages: loaded.numPages, outline: entries });
       } catch (loadError) {
-        if (!cancelled) setError(loadError instanceof Error ? loadError.message : "PDF açılamadı.");
+        if (!cancelled) setError(loadError instanceof Error ? loadError.message : t("PDF açılamadı."));
       }
     })();
     return () => {
@@ -186,23 +187,23 @@ export function PdfReader({ url, jumpToPage, highlights, onSelection, actions = 
     <div className="pdf-reader" ref={containerRef} onContextMenu={handleContextMenu} onScroll={handleScroll}>
       {outline.length === 0 || hideOutline ? null : (
         <div className="pdf-toolbar">
-          <select aria-label="PDF içindekiler" value="" onChange={(event) => {
+          <select aria-label={t("PDF içindekiler")} value="" onChange={(event) => {
             containerRef.current?.querySelector(`[data-page="${event.target.value}"]`)?.scrollIntoView({ block: "start" });
           }}>
-            <option value="">İçindekiler: bir başlığa git…</option>
-            {outline.map((entry, index) => <option key={`${index}-${entry.page}`} value={entry.page}>{"  ".repeat(entry.depth)}{entry.title} (s. {entry.page})</option>)}
+            <option value="">{t("İçindekiler: bir başlığa git…")}</option>
+            {outline.map((entry, index) => <option key={`${index}-${entry.page}`} value={entry.page}>{"  ".repeat(entry.depth)}{entry.title} ({t("s.")} {entry.page})</option>)}
           </select>
         </div>
       )}
       {error === null ? null : <p className="error" role="alert">{error}</p>}
-      {pdf === null && error === null ? <p className="pdf-loading">PDF yükleniyor…</p> : null}
+      {pdf === null && error === null ? <p className="pdf-loading">{t("PDF yükleniyor…")}</p> : null}
       {pdf === null || width === 0 ? null : Array.from({ length: pdf.numPages }, (_, index) => (
         <PdfPage key={`${url}-${index + 1}`} pdf={pdf} pageNumber={index + 1} width={width} placeholderHeight={width * aspectRatio} highlights={highlights.filter((highlight) => highlight.pageNumber === index + 1)} onHighlightClick={onHighlightClick} />
       ))}
       {menu === null ? null : (
         <div className="context-menu" role="menu" style={{ left: menu.x, top: menu.y }} onClick={(event) => event.stopPropagation()}>
-          {actions.map((action) => <button key={action} type="button" role="menuitem" onClick={() => choose(action)}>{actionLabels[action]}</button>)}
-          <button type="button" role="menuitem" onClick={() => { void navigator.clipboard.writeText(menu.text); setMenu(null); }}>Kopyala</button>
+          {actions.map((action) => <button key={action} type="button" role="menuitem" onClick={() => choose(action)}>{t(actionLabels[action])}</button>)}
+          <button type="button" role="menuitem" onClick={() => { void navigator.clipboard.writeText(menu.text); setMenu(null); }}>{t("Kopyala")}</button>
         </div>
       )}
     </div>

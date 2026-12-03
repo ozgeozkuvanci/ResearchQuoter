@@ -8,7 +8,7 @@ describe("document sections", () => {
 
     const [first, again] = [readSections(legacy), readSections(legacy)];
 
-    expect(first).toEqual([{ id: "section-p1", title: "Bölüm 1", blocks: [{ nodeId: "p1", text: "Intro" }] }]);
+    expect(first).toEqual([{ id: "section-p1", title: "Section 1", blocks: [{ nodeId: "p1", text: "Intro" }] }]);
     expect(again[0]?.id).toBe(first[0]?.id);
   });
 

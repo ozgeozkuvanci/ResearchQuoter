@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { readStorage, removeStorage, writeStorage } from "./browser-storage";
 import { type PdfHighlight, type PdfOutlineEntry, PdfReader, type SelectionAction } from "./pdf-reader";
 import { ThemeButton } from "./theme";
+import { currentLanguage, t } from "../lib/i18n";
 
 export interface ReadingNote {
   id: string;
@@ -82,9 +83,9 @@ export function ReadingView({ projectId, sources, sourceId, quoteHighlights, onQ
     return (
       <div className="reading-view">
         <header className="reading-bar">
-          <button className="ghost-button" type="button" onClick={onClose}>← Yazmaya dön</button>
+          <button className="ghost-button" type="button" onClick={onClose}>{t("← Yazmaya dön")}</button>
         </header>
-        <p className="muted reader-empty">Okumak için önce soldaki Kaynaklar bölümünden bir PDF ekleyin.</p>
+        <p className="muted reader-empty">{t("Okumak için önce soldaki Kaynaklar bölümünden bir PDF ekleyin.")}</p>
       </div>
     );
   }
@@ -131,7 +132,7 @@ export function ReadingView({ projectId, sources, sourceId, quoteHighlights, onQ
     });
     setSaving(false);
     if (!response.ok) {
-      notify("error", "Not kaydedilemedi. Lütfen tekrar deneyin.");
+      notify("error", t("Not kaydedilemedi. Lütfen tekrar deneyin."));
       return;
     }
     setDraft("");
@@ -147,7 +148,7 @@ export function ReadingView({ projectId, sources, sourceId, quoteHighlights, onQ
       body: JSON.stringify({ note: editing.text })
     });
     if (!response.ok) {
-      notify("error", "Not kaydedilemedi. Lütfen tekrar deneyin.");
+      notify("error", t("Not kaydedilemedi. Lütfen tekrar deneyin."));
       return;
     }
     setEditing(null);
@@ -155,10 +156,10 @@ export function ReadingView({ projectId, sources, sourceId, quoteHighlights, onQ
   }
 
   async function deleteNote(note: ReadingNote): Promise<void> {
-    if (source === undefined || !window.confirm("Bu not silinsin mi?")) return;
+    if (source === undefined || !window.confirm(t("Bu not silinsin mi?"))) return;
     const response = await fetch(`/api/projects/${projectId}/sources/${source.id}/annotations/${note.id}`, { method: "DELETE" });
     if (!response.ok) {
-      notify("error", "Not silinemedi. Lütfen tekrar deneyin.");
+      notify("error", t("Not silinemedi. Lütfen tekrar deneyin."));
       return;
     }
     await onNotesChanged();
@@ -167,25 +168,25 @@ export function ReadingView({ projectId, sources, sourceId, quoteHighlights, onQ
   return (
     <div className={`reading-view${showNotes ? " with-notes" : ""}`}>
       <header className="reading-bar">
-        <button className="ghost-button" type="button" title="Yazma ekranına dön" onClick={onClose}>← Yazmaya dön</button>
-        <select className="reading-source" aria-label="Okunan PDF" value={source.id} onChange={(event) => onSourceChange(event.target.value)}>
+        <button className="ghost-button" type="button" title={t("Yazma ekranına dön")} onClick={onClose}>{t("← Yazmaya dön")}</button>
+        <select className="reading-source" aria-label={t("Okunan PDF")} value={source.id} onChange={(event) => onSourceChange(event.target.value)}>
           {sources.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
         </select>
         <span className="spacer" />
         {info.outline.length === 0 ? null : (
-          <select className="reading-outline" aria-label="İçindekiler" value="" onChange={(event) => goToPage(Number(event.target.value))}>
-            <option value="">İçindekiler</option>
-            {info.outline.map((entry, index) => <option key={`${index}-${entry.page}`} value={entry.page}>{"  ".repeat(entry.depth)}{entry.title} (s. {entry.page})</option>)}
+          <select className="reading-outline" aria-label={t("İçindekiler")} value="" onChange={(event) => goToPage(Number(event.target.value))}>
+            <option value="">{t("İçindekiler")}</option>
+            {info.outline.map((entry, index) => <option key={`${index}-${entry.page}`} value={entry.page}>{"  ".repeat(entry.depth)}{entry.title} ({t("s.")} {entry.page})</option>)}
           </select>
         )}
         <span className="reading-page muted">{info.numPages === 0 ? "" : `${currentPage} / ${info.numPages}`}</span>
         <span className="reading-zoom">
-          <button className="ghost-button" type="button" title="Küçült" disabled={zoom === zoomSteps[0]} onClick={() => changeZoom(-1)}>−</button>
-          <span className="muted">%{Math.round(zoom * 100)}</span>
-          <button className="ghost-button" type="button" title="Büyüt" disabled={zoom === zoomSteps.at(-1)} onClick={() => changeZoom(1)}>+</button>
+          <button className="ghost-button" type="button" title={t("Küçült")} disabled={zoom === zoomSteps[0]} onClick={() => changeZoom(-1)}>−</button>
+          <span className="muted">{currentLanguage() === "tr" ? `%${Math.round(zoom * 100)}` : `${Math.round(zoom * 100)}%`}</span>
+          <button className="ghost-button" type="button" title={t("Büyüt")} disabled={zoom === zoomSteps.at(-1)} onClick={() => changeZoom(1)}>+</button>
         </span>
         <ThemeButton />
-        <button className={`ghost-button${showNotes ? " active" : ""}`} type="button" onClick={toggleNotes}>Notlar{notes.length === 0 ? "" : ` (${notes.length})`}</button>
+        <button className={`ghost-button${showNotes ? " active" : ""}`} type="button" onClick={toggleNotes}>{t("Notlar")}{notes.length === 0 ? "" : ` (${notes.length})`}</button>
       </header>
 
       <section className="reading-pdf" aria-label="PDF">
@@ -206,52 +207,52 @@ export function ReadingView({ projectId, sources, sourceId, quoteHighlights, onQ
       </section>
 
       {showNotes ? (
-        <aside className="reading-notes" aria-label="Notlar">
+        <aside className="reading-notes" aria-label={t("Notlar")}>
           <form className="note-composer" onSubmit={(event) => { event.preventDefault(); void saveDraft(); }}>
-            <p className="muted">Sayfa {draftPage} için not</p>
+            <p className="muted">{t("Sayfa {page} için not", { page: draftPage })}</p>
             {draftPassage === null ? null : (
               <blockquote className="note-passage">
                 {draftPassage.text}
-                <button className="delete-button" type="button" title="Seçili metni çıkar" onClick={() => setDraftPassage(null)}>×</button>
+                <button className="delete-button" type="button" title={t("Seçili metni çıkar")} onClick={() => setDraftPassage(null)}>×</button>
               </blockquote>
             )}
             <textarea
               ref={draftRef}
-              aria-label="Yeni not"
-              placeholder="Notunuzu yazın…"
+              aria-label={t("Yeni not")}
+              placeholder={t("Notunuzu yazın…")}
               rows={3}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void saveDraft(); }}
             />
             <div className="note-composer-actions">
-              <span className="muted">Metni seçip sağ tıklayarak o kısma not ekleyebilir ya da paraphrase yapabilirsiniz.</span>
-              <button type="submit" disabled={draft.trim().length === 0 || saving}>Kaydet</button>
+              <span className="muted">{t("Metni seçip sağ tıklayarak o kısma not ekleyebilir ya da paraphrase yapabilirsiniz.")}</span>
+              <button type="submit" disabled={draft.trim().length === 0 || saving}>{t("Kaydet")}</button>
             </div>
           </form>
 
-          {notes.length === 0 ? <p className="muted notes-empty">Bu PDF için henüz not yok.</p> : (
+          {notes.length === 0 ? <p className="muted notes-empty">{t("Bu PDF için henüz not yok.")}</p> : (
             <ul className="note-list">
               {notes.map((note) => (
                 <li key={note.id} className={note.pageNumber === currentPage ? "current" : ""}>
                   {editing?.id === note.id ? (
                     <form onSubmit={(event) => { event.preventDefault(); void saveEdit(); }}>
-                      <textarea aria-label="Notu düzenle" rows={3} value={editing.text} autoFocus onChange={(event) => setEditing({ id: note.id, text: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void saveEdit(); }} />
+                      <textarea aria-label={t("Notu düzenle")} rows={3} value={editing.text} autoFocus onChange={(event) => setEditing({ id: note.id, text: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void saveEdit(); }} />
                       <div className="note-actions">
-                        <button className="ghost-button" type="button" onClick={() => setEditing(null)}>Vazgeç</button>
-                        <button type="submit" disabled={editing.text.trim().length === 0}>Kaydet</button>
+                        <button className="ghost-button" type="button" onClick={() => setEditing(null)}>{t("Vazgeç")}</button>
+                        <button type="submit" disabled={editing.text.trim().length === 0}>{t("Kaydet")}</button>
                       </div>
                     </form>
                   ) : (
                     <>
-                      <button className="note-body" type="button" title={`Sayfa ${note.pageNumber}'e git`} onClick={() => goToPage(note.pageNumber)}>
-                        <span className="note-page">s. {note.pageNumber}</span>
+                      <button className="note-body" type="button" title={t("Sayfa {page}'e git", { page: note.pageNumber })} onClick={() => goToPage(note.pageNumber)}>
+                        <span className="note-page">{t("s.")} {note.pageNumber}</span>
                         {note.selectedText ? <span className="note-passage">{note.selectedText}</span> : null}
                         <span className="note-text">{note.content}</span>
                       </button>
                       <div className="note-actions">
-                        <button className="ghost-button" type="button" onClick={() => setEditing({ id: note.id, text: note.content })}>Düzenle</button>
-                        <button className="ghost-button danger" type="button" onClick={() => void deleteNote(note)}>Sil</button>
+                        <button className="ghost-button" type="button" onClick={() => setEditing({ id: note.id, text: note.content })}>{t("Düzenle")}</button>
+                        <button className="ghost-button danger" type="button" onClick={() => void deleteNote(note)}>{t("Sil")}</button>
                       </div>
                     </>
                   )}

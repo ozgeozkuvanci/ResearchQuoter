@@ -20,6 +20,15 @@ function readUpdateToken(settingsFile) {
   }
 }
 
+// The program's language as chosen in Settings (settings.json "language"); English when unset.
+function isTurkish(settingsFile) {
+  try {
+    return JSON.parse(readFileSync(settingsFile, "utf8")).language === "tr";
+  } catch {
+    return false;
+  }
+}
+
 // New versions are published as GitHub releases. They download in the background; once one is
 // ready the person can restart now, or it installs when they next quit.
 // The latest outcome is written to updateStatusFile, which Ayarlar shows.
@@ -48,26 +57,29 @@ export function startAutomaticUpdates(getWindow, settingsFile, updateStatusFile,
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.logger = { info: log, warn: log, error: log, debug: () => undefined };
 
-  autoUpdater.on("update-not-available", () => report(`Program güncel (sürüm ${app.getVersion()}).`));
-  autoUpdater.on("update-available", (info) => report(`Yeni sürüm ${info.version} indiriliyor.`));
+  const tr = () => isTurkish(settingsFile);
+  autoUpdater.on("update-not-available", () => report(tr() ? `Program güncel (sürüm ${app.getVersion()}).` : `The program is up to date (version ${app.getVersion()}).`));
+  autoUpdater.on("update-available", (info) => report(tr() ? `Yeni sürüm ${info.version} indiriliyor.` : `Downloading new version ${info.version}.`));
   autoUpdater.on("error", () => report(readUpdateToken(settingsFile) === undefined
-    ? "Güncellemeler kontrol edilemedi. Güncelleme deposu gizliyse erişim anahtarını girin."
-    : "Güncellemeler kontrol edilemedi. İnternet bağlantısını ve erişim anahtarını kontrol edin."));
+    ? (tr() ? "Güncellemeler kontrol edilemedi. Güncelleme deposu gizliyse erişim anahtarını girin." : "Updates could not be checked. If the update repository is private, enter the access token.")
+    : (tr() ? "Güncellemeler kontrol edilemedi. İnternet bağlantısını ve erişim anahtarını kontrol edin." : "Updates could not be checked. Check the internet connection and the access token.")));
 
   let asked = false;
   autoUpdater.on("update-downloaded", async (info) => {
-    report(`Sürüm ${info.version} indirildi; program yeniden başlayınca kurulacak.`);
+    report(tr() ? `Sürüm ${info.version} indirildi; program yeniden başlayınca kurulacak.` : `Version ${info.version} has been downloaded; it installs when the program restarts.`);
     if (asked) return;
     asked = true;
     const window = getWindow();
     const options = {
       type: "info",
-      buttons: ["Şimdi yeniden başlat", "Sonra"],
+      buttons: tr() ? ["Şimdi yeniden başlat", "Sonra"] : ["Restart now", "Later"],
       defaultId: 0,
       cancelId: 1,
-      title: "Güncelleme hazır",
-      message: `Research Workspace ${info.version} indirildi.`,
-      detail: "Yeniden başlattığınızda yeni sürüm kurulur. \"Sonra\" derseniz program kapanırken kurulur. Projeleriniz ve PDF'leriniz olduğu gibi kalır."
+      title: tr() ? "Güncelleme hazır" : "Update ready",
+      message: tr() ? `Research Workspace ${info.version} indirildi.` : `Research Workspace ${info.version} has been downloaded.`,
+      detail: tr()
+        ? "Yeniden başlattığınızda yeni sürüm kurulur. \"Sonra\" derseniz program kapanırken kurulur. Projeleriniz ve PDF'leriniz olduğu gibi kalır."
+        : "The new version installs when you restart. If you choose \"Later\", it installs when the program closes. Your projects and PDFs stay as they are."
     };
     const { response } = window === undefined ? await dialog.showMessageBox(options) : await dialog.showMessageBox(window, options);
     if (response !== 0) return;

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { appearanceCssKey, appearanceKey, appearanceProperties, appearanceStyle, defaultAppearance, isNightPage, nightAppearance, pageColors, paperDefault, pageHex, readAppearance, shadeRange, textColors, textHex, type Appearance } from "../lib/theme-tone";
+import { t } from "../lib/i18n";
 import { readStorage, writeStorage } from "./browser-storage";
 
 // Before page colours existed, night mode was a plain on/off.
@@ -101,23 +102,23 @@ export function ThemeButton({ className = "ghost-button" }: { className?: string
 
   return (
     <div className="appearance-control" ref={wrapper}>
-      <button className={className} type="button" title={night ? "Gündüz moduna geç" : "Gece moduna geç (kahverengi zemin, krem yazı)"} onClick={toggleNight}>
-        {night ? "☀ Gündüz" : "🌙 Gece"}
+      <button className={className} type="button" title={night ? t("Gündüz moduna geç") : t("Gece moduna geç (kahverengi zemin, krem yazı)")} onClick={toggleNight}>
+        {night ? t("☀ Gündüz") : t("🌙 Gece")}
       </button>
-      <button className={className} type="button" title="Zemin ve yazı rengi" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className={className} type="button" title={t("Zemin ve yazı rengi")} aria-expanded={open} onClick={() => setOpen(!open)}>
         🎨
       </button>
       {open && (
-        <div className="appearance-panel" role="dialog" aria-label="Zemin ve yazı rengi">
-          <p className="appearance-heading">Zemin rengi</p>
+        <div className="appearance-panel" role="dialog" aria-label={t("Zemin ve yazı rengi")}>
+          <p className="appearance-heading">{t("Zemin rengi")}</p>
           <div className="appearance-swatches">
             {pageColors.map((color) => (
               <button
                 key={color.id}
                 type="button"
                 className="appearance-swatch"
-                title={color.name}
-                aria-label={color.name}
+                title={t(color.name)}
+                aria-label={t(color.name)}
                 aria-pressed={appearance.page === color.id}
                 style={{ background: color.hex }}
                 onClick={() => change({ ...appearance, page: color.id, pageShade: 0 })}
@@ -125,26 +126,26 @@ export function ThemeButton({ className = "ghost-button" }: { className?: string
             ))}
           </div>
           <label className="appearance-slider">
-            <span>Koyu</span>
+            <span>{t("Koyu")}</span>
             <input type="range" min={pageMin} max={pageMax} step={1} value={appearance.pageShade} disabled={pageMin === pageMax} onChange={(event) => change({ ...appearance, pageShade: Number(event.target.value) })} />
-            <span>Açık</span>
+            <span>{t("Açık")}</span>
           </label>
 
           <label className="appearance-check">
             <input type="checkbox" checked={appearance.paper > 0} onChange={(event) => change({ ...appearance, paper: event.target.checked ? paperDefault : 0 })} />
-            Kâğıt dokusu
+            {t("Kâğıt dokusu")}
           </label>
           {appearance.paper > 0 ? (
             <label className="appearance-slider">
-              <span>Hafif</span>
+              <span>{t("Hafif")}</span>
               <input type="range" min={1} max={10} step={1} value={appearance.paper} onChange={(event) => change({ ...appearance, paper: Number(event.target.value) })} />
-              <span>Belirgin</span>
+              <span>{t("Belirgin")}</span>
             </label>
           ) : null}
 
-          <p className="appearance-heading">Yazı rengi</p>
+          <p className="appearance-heading">{t("Yazı rengi")}</p>
           <div className="appearance-swatches">
-            <button type="button" className="appearance-swatch auto" title="Otomatik (zemine göre)" aria-label="Otomatik" aria-pressed={appearance.text === "auto"} onClick={() => change({ ...appearance, text: "auto", textShade: 0 })}>
+            <button type="button" className="appearance-swatch auto" title={t("Otomatik (zemine göre)")} aria-label={t("Otomatik")} aria-pressed={appearance.text === "auto"} onClick={() => change({ ...appearance, text: "auto", textShade: 0 })}>
               A
             </button>
             {textColors.map((color) => (
@@ -152,8 +153,8 @@ export function ThemeButton({ className = "ghost-button" }: { className?: string
                 key={color.id}
                 type="button"
                 className="appearance-swatch"
-                title={color.name}
-                aria-label={color.name}
+                title={t(color.name)}
+                aria-label={t(color.name)}
                 aria-pressed={appearance.text === color.id}
                 style={{ background: color.hex }}
                 onClick={() => change({ ...appearance, text: color.id, textShade: 0 })}
@@ -161,13 +162,13 @@ export function ThemeButton({ className = "ghost-button" }: { className?: string
             ))}
           </div>
           <label className="appearance-slider">
-            <span>Koyu</span>
+            <span>{t("Koyu")}</span>
             <input type="range" min={textMin} max={textMax} step={1} value={appearance.textShade} disabled={textMin === textMax} onChange={(event) => change({ ...appearance, textShade: Number(event.target.value) })} />
-            <span>Açık</span>
+            <span>{t("Açık")}</span>
           </label>
 
           <button className="ghost-button appearance-reset" type="button" onClick={() => change(night ? nightAppearance : defaultAppearance)}>
-            Varsayılana dön
+            {t("Varsayılana dön")}
           </button>
         </div>
       )}

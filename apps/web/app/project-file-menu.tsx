@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { t } from "../lib/i18n";
 import { projectFileName } from "../lib/project-file-name";
 
 // "Dosya" menu: saves the open project as one .rwproje file (writing, PDFs, quotes, notes and
@@ -11,13 +12,13 @@ export async function openProjectFile(file: File): Promise<{ projectId: string; 
   const response = await fetch("/api/projects/import", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file });
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok || typeof payload !== "object" || payload === null || !("projectId" in payload) || typeof payload.projectId !== "string") {
-    const error = typeof payload === "object" && payload !== null && "error" in payload && typeof payload.error === "string" ? payload.error : "Proje dosyası açılamadı.";
+    const error = typeof payload === "object" && payload !== null && "error" in payload && typeof payload.error === "string" ? payload.error : t("Proje dosyası açılamadı.");
     throw new Error(error);
   }
   return { projectId: payload.projectId, name: "name" in payload && typeof payload.name === "string" ? payload.name : "" };
 }
 
-export function OpenProjectFileButton({ className = "ghost-button", label = "📂 Proje dosyası aç…", onOpened, onError }: {
+export function OpenProjectFileButton({ className = "ghost-button", label, onOpened, onError }: {
   className?: string;
   label?: string;
   onOpened: (project: { projectId: string; name: string }) => void | Promise<void>;
@@ -32,7 +33,7 @@ export function OpenProjectFileButton({ className = "ghost-button", label = "�
     try {
       await onOpened(await openProjectFile(file));
     } catch (error) {
-      onError(error instanceof Error ? error.message : "Proje dosyası açılamadı.");
+      onError(error instanceof Error ? error.message : t("Proje dosyası açılamadı."));
     } finally {
       setBusy(false);
       if (input.current !== null) input.current.value = "";
@@ -41,8 +42,8 @@ export function OpenProjectFileButton({ className = "ghost-button", label = "�
 
   return (
     <>
-      <button className={className} type="button" disabled={busy} title="Başka bilgisayarda kaydedilmiş bir proje dosyasını (.rwproje) yeni proje olarak açar" onClick={() => input.current?.click()}>
-        {busy ? "Açılıyor…" : label}
+      <button className={className} type="button" disabled={busy} title={t("Başka bilgisayarda kaydedilmiş bir proje dosyasını (.rwproje) yeni proje olarak açar")} onClick={() => input.current?.click()}>
+        {busy ? t("Açılıyor…") : label ?? t("📂 Proje dosyası aç…")}
       </button>
       <input ref={input} type="file" accept=".rwproje" hidden onChange={(event) => void choose(event.target.files?.[0])} />
     </>
@@ -88,7 +89,7 @@ export function ProjectFileMenu({ projectId, projectName, beforeSave, onOpened, 
       link.click();
       link.remove();
       setOpen(false);
-      notify("success", `"${projectName}" projesi için kaydetme penceresi açılıyor. Dosyayı istediğiniz yere (ör. USB belleğe) kaydedin.`);
+      notify("success", t("\"{name}\" projesi için kaydetme penceresi açılıyor. Dosyayı istediğiniz yere (ör. USB belleğe) kaydedin.", { name: projectName }));
     } finally {
       setSaving(false);
     }
@@ -96,18 +97,18 @@ export function ProjectFileMenu({ projectId, projectName, beforeSave, onOpened, 
 
   return (
     <div className="file-menu" ref={wrapper}>
-      <button className="ghost-button" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>📁 Dosya</button>
+      <button className="ghost-button" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{t("📁 Dosya")}</button>
       {open && (
-        <div className="file-menu-panel" role="menu" aria-label="Dosya">
+        <div className="file-menu-panel" role="menu" aria-label={t("Dosya")}>
           <button className="ghost-button" type="button" role="menuitem" disabled={saving || projectId.length === 0} onClick={() => void save()}>
-            💾 Projeyi dosyaya kaydet…
+            {t("💾 Projeyi dosyaya kaydet…")}
           </button>
           <OpenProjectFileButton
             onOpened={async (project) => { setOpen(false); await onOpened(project); }}
             onError={(text) => notify("error", text)}
           />
           <p className="file-menu-hint">
-            Proje dosyası yazınızı, PDF&apos;leri, alıntıları, notları ve resimleri birlikte saklar. Başka bilgisayarda “Proje dosyası aç” ile açabilirsiniz.
+            {t("Proje dosyası yazınızı, PDF'leri, alıntıları, notları ve resimleri birlikte saklar. Başka bilgisayarda “Proje dosyası aç” ile açabilirsiniz.")}
           </p>
         </div>
       )}

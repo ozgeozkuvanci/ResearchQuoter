@@ -4,7 +4,9 @@ import { createDatabaseClient, type Prisma } from "@research/db";
 import { NextResponse } from "next/server";
 
 import { getDevelopmentProjectContext } from "../../../../../lib/development-context";
+import { readAppLanguage } from "../../../../../lib/app-settings";
 import { isImageFileName } from "../../../../../lib/document-images";
+import { setLanguage, t } from "../../../../../lib/i18n";
 import { type Highlight, isHighlightColor, isHighlightId, isHighlightShape } from "../../../../../lib/document-highlights";
 import { type EvidenceMarker, readSections, replaceSectionBlocks, replaceSectionText, sectionLinkIds, sectionText, withLegacyMarkers, writeSections } from "../../../../../lib/document-sections";
 
@@ -12,6 +14,7 @@ export const runtime = "nodejs";
 
 export async function GET(_request: Request, context: { params: Promise<{ projectId: string }> }): Promise<NextResponse> {
   const { projectId } = await context.params;
+  setLanguage(await readAppLanguage());
   return withDocument(projectId, async (document) => {
     const sections = documentSections(document);
     return NextResponse.json({
@@ -36,6 +39,7 @@ export async function GET(_request: Request, context: { params: Promise<{ projec
 // Saves one section: creates it when `sectionId` is absent, otherwise updates its title and/or text.
 export async function PUT(request: Request, context: { params: Promise<{ projectId: string }> }): Promise<NextResponse> {
   const { projectId } = await context.params;
+  setLanguage(await readAppLanguage());
   const payload: unknown = await request.json();
   if (!isSectionUpdate(payload)) {
     return NextResponse.json({ error: "A section title or text is required." }, { status: 400 });
@@ -50,7 +54,7 @@ export async function PUT(request: Request, context: { params: Promise<{ project
     if (payload.sectionId !== undefined && section === undefined) {
       return NextResponse.json({ error: "Section not found." }, { status: 404 });
     }
-    section ??= { id: randomUUID(), title: payload.title ?? `Bölüm ${sections.length + 1}`, blocks: [] };
+    section ??= { id: randomUUID(), title: payload.title ?? t("Bölüm {n}", { n: sections.length + 1 }), blocks: [] };
     // Markers for links that no longer exist (pasted after deletion) are dropped.
     const knownLinks = new Set(document.provenanceLinks.map((link) => link.id));
     const paragraphs = payload.paragraphs?.map((paragraph) => ({ ...paragraph, links: paragraph.links?.filter((link) => knownLinks.has(link.linkId)) ?? [] }));
@@ -90,6 +94,7 @@ function documentSections(document: { content: unknown; provenanceLinks: Readonl
 
 export async function DELETE(request: Request, context: { params: Promise<{ projectId: string }> }): Promise<NextResponse> {
   const { projectId } = await context.params;
+  setLanguage(await readAppLanguage());
   const sectionId = new URL(request.url).searchParams.get("sectionId");
   if (sectionId === null) return NextResponse.json({ error: "A section is required." }, { status: 400 });
   return withDocument(projectId, async (document, database) => {

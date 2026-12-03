@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 
-import { getAnthropicApiKey } from "../../../lib/app-settings";
+import { getAnthropicApiKey, readAppLanguage } from "../../../lib/app-settings";
+import { setLanguage, t } from "../../../lib/i18n";
 
 export const runtime = "nodejs";
 
@@ -40,13 +41,14 @@ const systemPrompt = [
 ].join(" ");
 
 export async function POST(request: Request): Promise<NextResponse> {
+  setLanguage(await readAppLanguage());
   const payload: unknown = await request.json().catch(() => undefined);
   if (!isParaphraseRequest(payload)) {
     return NextResponse.json({ error: "A passage of up to 20,000 characters is required." }, { status: 400 });
   }
   const apiKey = await getAnthropicApiKey();
   if (apiKey === undefined) {
-    return NextResponse.json({ error: "Öneriler için önce Ayarlar'dan bir Anthropic API anahtarı girin." }, { status: 412 });
+    return NextResponse.json({ error: t("Öneriler için önce Ayarlar'dan bir Anthropic API anahtarı girin.") }, { status: 412 });
   }
 
   const client = new Anthropic({ apiKey });
@@ -66,25 +68,25 @@ export async function POST(request: Request): Promise<NextResponse> {
       }]
     });
     if (response.stop_reason === "refusal") {
-      return NextResponse.json({ error: "Bu metin için öneri üretilemedi. Kendi paraphrase'inizi yazabilirsiniz." }, { status: 422 });
+      return NextResponse.json({ error: t("Bu metin için öneri üretilemedi. Kendi paraphrase'inizi yazabilirsiniz.") }, { status: 422 });
     }
     const text = response.content.flatMap((block) => block.type === "text" ? [block.text] : []).join("");
     const parsed = JSON.parse(text) as { alternatives: Array<{ style: string; text: string }> };
     return NextResponse.json({ alternatives: parsed.alternatives.filter((item) => item.text.trim().length > 0) });
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError) {
-      return NextResponse.json({ error: "API anahtarı geçersiz. Ayarlar'dan kontrol edin." }, { status: 401 });
+      return NextResponse.json({ error: t("API anahtarı geçersiz. Ayarlar'dan kontrol edin.") }, { status: 401 });
     }
     if (error instanceof Anthropic.RateLimitError) {
-      return NextResponse.json({ error: "Çok fazla istek gönderildi, biraz sonra tekrar deneyin." }, { status: 429 });
+      return NextResponse.json({ error: t("Çok fazla istek gönderildi, biraz sonra tekrar deneyin.") }, { status: 429 });
     }
     if (error instanceof Anthropic.APIConnectionError) {
-      return NextResponse.json({ error: "Öneriler için internet bağlantısı gerekiyor." }, { status: 503 });
+      return NextResponse.json({ error: t("Öneriler için internet bağlantısı gerekiyor.") }, { status: 503 });
     }
     if (error instanceof Anthropic.APIError) {
-      return NextResponse.json({ error: `Öneri servisi hata verdi (${error.status ?? "?"}).` }, { status: 502 });
+      return NextResponse.json({ error: t("Öneri servisi hata verdi ({status}).", { status: error.status ?? "?" }) }, { status: 502 });
     }
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Öneriler alınamadı." }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : t("Öneriler alınamadı.") }, { status: 500 });
   }
 }
 

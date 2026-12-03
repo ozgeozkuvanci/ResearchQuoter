@@ -4,9 +4,10 @@ import { AlignmentType, Document, ImageRun, Packer, Paragraph, SimpleField, Text
 import { NextResponse } from "next/server";
 
 import { getDevelopmentProjectContext } from "../../../../../lib/development-context";
-import { readAppSettings } from "../../../../../lib/app-settings";
+import { figureLabelOf, languageOf, readAppSettings } from "../../../../../lib/app-settings";
 import { readImage, readImageInfo } from "../../../../../lib/document-images";
-import { type FigureLabel, figureNumbers, isFigureLabel } from "../../../../../lib/figure-numbers";
+import { type FigureLabel, figureNumbers } from "../../../../../lib/figure-numbers";
+import { setLanguage, t } from "../../../../../lib/i18n";
 import { type DocumentParagraph, type DocumentSection, readSections } from "../../../../../lib/document-sections";
 
 export const runtime = "nodejs";
@@ -58,7 +59,7 @@ export async function GET(request: Request, context: { params: Promise<{ project
       sections: [{
         children: [
           ...sectionParagraphs.flat(),
-          ...(content.bibliography.length === 0 ? [] : [new Paragraph({ text: "Bibliography", heading: "Heading1" }), ...content.bibliography.map((entry) => new Paragraph(entry))])
+          ...(content.bibliography.length === 0 ? [] : [new Paragraph({ text: t("Kaynakça"), heading: "Heading1" }), ...content.bibliography.map((entry) => new Paragraph(entry))])
         ]
       }]
     });
@@ -82,7 +83,7 @@ async function docxBlock(block: DocumentParagraph, figure: FigureCaption | undef
   const bytes = await readImage(block.image);
   const info = bytes === null ? null : readImageInfo(bytes);
   if (bytes === null || info === null || info.format === "webp") {
-    return [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "[Resim Word'e aktarılamadı]", italics: true })] }), ...caption];
+    return [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: t("[Resim Word'e aktarılamadı]"), italics: true })] }), ...caption];
   }
   const scale = Math.min(1, maxPictureWidth / info.width);
   return [
@@ -130,8 +131,9 @@ async function loadExportContent(projectId: string): Promise<ExportContent> {
     if (project === null || project.mainDocument === null || project.bibliographyConfiguration === null) throw new Error("Project export data not found.");
     const references = uniqueReferences(project.mainDocument.citations.map((citation) => citation.reference));
     const bibliography = references.length === 0 ? [] : [...await new CitationJsProcessor().renderBibliography({ styleId: project.bibliographyConfiguration.citationStyle.styleKey, references })];
-    const figureLabel = (await readAppSettings()).figureLabel;
-    return { sections: readSections(project.mainDocument.content), bibliography, figureLabel: isFigureLabel(figureLabel) ? figureLabel : "Şekil" };
+    const settings = await readAppSettings();
+    setLanguage(languageOf(settings));
+    return { sections: readSections(project.mainDocument.content), bibliography, figureLabel: figureLabelOf(settings) };
   } finally {
     await database.close();
   }
@@ -154,7 +156,7 @@ function renderLatex(content: ExportContent): string {
       // Pictures are referenced from an images folder beside the .tex file.
       : `\\begin{figure}[h]\n\\centering\n\\includegraphics[width=\\linewidth]{images/${block.image}}\n\\caption{${escapeLatex(block.text.trim())}}\n\\end{figure}`)
   ].join("\n\n")).join("\n\n");
-  const bibliography = content.bibliography.length === 0 ? "" : `\n\n\\section*{Bibliography}\n${content.bibliography.map((entry) => `\\noindent ${escapeLatex(entry)}\\par`).join("\n")}`;
+  const bibliography = content.bibliography.length === 0 ? "" : `\n\n\\section*{${escapeLatex(t("Kaynakça"))}}\n${content.bibliography.map((entry) => `\\noindent ${escapeLatex(entry)}\\par`).join("\n")}`;
   return `\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage{graphicx}\n\\counterwithin{figure}{section}\n${content.figureLabel === "Şekil" ? "\\renewcommand{\\figurename}{Şekil}\n" : ""}\\begin{document}\n${body}${bibliography}\n\\end{document}\n`;
 }
 

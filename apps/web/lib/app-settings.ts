@@ -1,6 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
+import { type FigureLabel, isFigureLabel } from "./figure-numbers";
+import { defaultLanguage, isLanguage, type Language } from "./i18n";
+
 // Local, per-computer settings. The desktop shell points RESEARCH_SETTINGS_FILE into the user's
 // application-data folder; development falls back to a git-ignored file next to the local assets.
 export interface AppSettings {
@@ -9,8 +12,10 @@ export interface AppSettings {
   githubUpdateToken?: string;
   // Read by the desktop shell: whether it starts when Windows starts. Missing means yes.
   openAtLogin?: boolean;
-  // The word before picture numbers in captions ("Şekil 1.2" or "Figure 1.2"). Missing means Şekil.
+  // The word before picture numbers in captions ("Şekil 1.2" or "Figure 1.2"). Missing follows the language.
   figureLabel?: string;
+  // The program's language ("en" or "tr"). Missing means English.
+  language?: string;
 }
 
 function settingsPath(): string {
@@ -34,4 +39,18 @@ export async function writeAppSettings(settings: AppSettings): Promise<void> {
 
 export async function getAnthropicApiKey(): Promise<string | undefined> {
   return (await readAppSettings()).anthropicApiKey ?? process.env.ANTHROPIC_API_KEY;
+}
+
+export async function readAppLanguage(): Promise<Language> {
+  return languageOf(await readAppSettings());
+}
+
+export function languageOf(settings: AppSettings): Language {
+  return isLanguage(settings.language) ? settings.language : defaultLanguage;
+}
+
+// Captions follow the program's language until a label is chosen in Settings.
+export function figureLabelOf(settings: AppSettings): FigureLabel {
+  if (isFigureLabel(settings.figureLabel)) return settings.figureLabel;
+  return languageOf(settings) === "tr" ? "Şekil" : "Figure";
 }

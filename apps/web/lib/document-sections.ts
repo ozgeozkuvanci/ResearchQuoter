@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { t } from "./i18n";
 import { type Highlight, isHighlightColor, isHighlightId, isHighlightShape, normalizeHighlights, paragraphSegments } from "./document-highlights";
 
 // The main document is stored as `{ type: "doc", content: [section, ...] }`, where every section
@@ -36,7 +37,6 @@ export interface DocumentSection {
   blocks: DocumentParagraph[];
 }
 
-const defaultSectionTitle = "Bölüm 1";
 
 export function readSections(content: unknown): DocumentSection[] {
   const nodes = rootNodes(content);
@@ -56,7 +56,7 @@ export function readSections(content: unknown): DocumentSection[] {
     }
   }
   if (looseParagraphs.length > 0 || sections.length === 0) {
-    sections.unshift({ id: legacySectionId(content), title: defaultSectionTitle, blocks: looseParagraphs });
+    sections.unshift({ id: legacySectionId(content), title: t("Bölüm {n}", { n: 1 }), blocks: looseParagraphs });
   }
   return sections;
 }

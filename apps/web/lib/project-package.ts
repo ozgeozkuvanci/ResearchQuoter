@@ -8,6 +8,7 @@ import JSZip from "jszip";
 
 import { getDevelopmentProjectContext } from "./development-context";
 import { isImageFileName, readImage, storeImage } from "./document-images";
+import { t } from "./i18n";
 import { projectFileExtension } from "./project-file-name";
 
 // A project file (.rwproje) is a ZIP holding everything one project needs on another computer:
@@ -76,7 +77,7 @@ export async function exportProjectPackage(projectId: string): Promise<{ name: s
   try {
     const db = database.prisma;
     const project = await db.academicProject.findFirst({ where: { id: projectId, workspaceId: context.workspaceId, deletedAt: null } });
-    if (project === null) throw new Error("Proje bulunamadı.");
+    if (project === null) throw new Error(t("Proje bulunamadı."));
     const mainDocument = await db.mainDocument.findUnique({ where: { academicProjectId: projectId } });
     const bibliographyConfiguration = await db.bibliographyConfiguration.findUnique({ where: { academicProjectId: projectId }, include: { citationStyle: true } });
     const sections = mainDocument === null ? [] : await db.section.findMany({ where: { mainDocumentId: mainDocument.id } });
@@ -148,14 +149,14 @@ export async function importProjectPackage(bytes: Uint8Array): Promise<{ project
   const zip = await JSZip.loadAsync(bytes).catch(() => null);
   const manifestFile = zip?.file("proje.json");
   if (zip === null || zip === undefined || manifestFile === null || manifestFile === undefined) {
-    throw new Error("Bu dosya bir Research Workspace proje dosyası değil.");
+    throw new Error(t("Bu dosya bir Research Workspace proje dosyası değil."));
   }
   const manifest = JSON.parse(await manifestFile.async("string")) as Partial<PackageManifest>;
   if (manifest.format !== packageFormat || typeof manifest.version !== "number" || manifest.data === undefined) {
-    throw new Error("Bu dosya bir Research Workspace proje dosyası değil.");
+    throw new Error(t("Bu dosya bir Research Workspace proje dosyası değil."));
   }
   if (manifest.version > packageVersion) {
-    throw new Error("Bu proje dosyası programın daha yeni bir sürümüyle kaydedilmiş. Önce programı güncelleyin.");
+    throw new Error(t("Bu proje dosyası programın daha yeni bir sürümüyle kaydedilmiş. Önce programı güncelleyin."));
   }
   const source = manifest.data;
   const context = await getDevelopmentProjectContext();
@@ -172,9 +173,9 @@ export async function importProjectPackage(bytes: Uint8Array): Promise<{ project
   const storedPdfs = new Map<string, { objectKey: string; byteSize: bigint }>();
   for (const asset of source.pdfAssets) {
     const entry = zip.file(`pdf/${String(asset.checksum)}.pdf`);
-    if (entry === null) throw new Error(`Proje dosyasında bir PDF eksik: ${String(asset.originalFilename)}`);
+    if (entry === null) throw new Error(t("Proje dosyasında bir PDF eksik: {name}", { name: String(asset.originalFilename) }));
     const stored = await storage.putImmutablePdf({ bytes: await entry.async("uint8array"), maxBytes: maxPdfBytes });
-    if (stored.checksum !== asset.checksum) throw new Error(`Proje dosyasındaki bir PDF bozuk: ${String(asset.originalFilename)}`);
+    if (stored.checksum !== asset.checksum) throw new Error(t("Proje dosyasındaki bir PDF bozuk: {name}", { name: String(asset.originalFilename) }));
     storedPdfs.set(stored.checksum, stored);
   }
 
@@ -208,7 +209,7 @@ export async function importProjectPackage(bytes: Uint8Array): Promise<{ project
       const data = remap(source);
 
       const names = new Set((await transaction.academicProject.findMany({ where: { workspaceId: context.workspaceId, deletedAt: null }, select: { name: true } })).map((project) => project.name));
-      const baseName = String(source.project.name ?? "Proje");
+      const baseName = String(source.project.name ?? t("Proje"));
       let name = baseName;
       for (let copy = 2; names.has(name); copy += 1) name = `${baseName} (${copy})`;
 
@@ -217,7 +218,7 @@ export async function importProjectPackage(bytes: Uint8Array): Promise<{ project
       for (const asset of data.pdfAssets) {
         if (await transaction.pdfAsset.findUnique({ where: { id: String(asset.id) }, select: { id: true } }) !== null) continue;
         const stored = storedPdfs.get(String(asset.checksum));
-        if (stored === undefined) throw new Error("Proje dosyasındaki bir PDF okunamadı.");
+        if (stored === undefined) throw new Error(t("Proje dosyasındaki bir PDF okunamadı."));
         await transaction.pdfAsset.create({ data: { ...asset, objectKey: stored.objectKey, byteSize: stored.byteSize, status: "AVAILABLE", deletedAt: null } as Prisma.PdfAssetUncheckedCreateInput });
       }
       await transaction.academicProject.create({ data: { ...data.project, name, serverRevision: BigInt(String(data.project.serverRevision ?? 0)), deletedAt: null } as Prisma.AcademicProjectUncheckedCreateInput });
@@ -230,7 +231,7 @@ export async function importProjectPackage(bytes: Uint8Array): Promise<{ project
       const placed = new Set<string>();
       while (pendingSections.length > 0) {
         const ready = pendingSections.filter((section) => section.parentSectionId === null || placed.has(String(section.parentSectionId)));
-        if (ready.length === 0) throw new Error("Proje dosyasındaki bölümler okunamadı.");
+        if (ready.length === 0) throw new Error(t("Proje dosyasındaki bölümler okunamadı."));
         await transaction.section.createMany({ data: ready as Prisma.SectionCreateManyInput[] });
         for (const section of ready) {
           placed.add(String(section.id));

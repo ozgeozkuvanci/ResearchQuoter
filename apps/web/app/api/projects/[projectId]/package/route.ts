@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { readAppLanguage } from "../../../../../lib/app-settings";
+import { setLanguage, t } from "../../../../../lib/i18n";
 import { projectFileName } from "../../../../../lib/project-file-name";
 import { exportProjectPackage } from "../../../../../lib/project-package";
 
@@ -8,6 +10,7 @@ export const runtime = "nodejs";
 // Saves the whole project (writing, PDFs, quotes, notes, pictures) as one .rwproje file.
 export async function GET(_request: Request, context: { params: Promise<{ projectId: string }> }): Promise<NextResponse> {
   const { projectId } = await context.params;
+  setLanguage(await readAppLanguage());
   try {
     const { name, bytes } = await exportProjectPackage(projectId);
     const fileName = projectFileName(name);
@@ -20,6 +23,6 @@ export async function GET(_request: Request, context: { params: Promise<{ projec
       }
     });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Proje dosyası oluşturulamadı." }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : t("Proje dosyası oluşturulamadı.") }, { status: 500 });
   }
 }

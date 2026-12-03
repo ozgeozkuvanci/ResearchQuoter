@@ -10,6 +10,7 @@ import { PdfReader, type SelectionAction } from "./pdf-reader";
 import { type ReadingNote, ReadingView } from "./reading-view";
 import { OpenProjectFileButton, ProjectFileMenu } from "./project-file-menu";
 import { ThemeButton } from "./theme";
+import { currentLanguage, locale, t } from "../lib/i18n";
 
 interface Capture {
   annotationId: string;
@@ -128,7 +129,7 @@ export function ProjectLauncher() {
   const editorColumnRef = useRef<HTMLElement>(null);
   const [readerWidth, setReaderWidth] = useState(0);
   const [hasApiKey, setHasApiKey] = useState(false);
-  const [figureLabel, setFigureLabel] = useState("Şekil");
+  const [figureLabel, setFigureLabel] = useState(currentLanguage() === "tr" ? "Şekil" : "Figure");
   const [pending, setPending] = useState<PendingSelection | null>(null);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "unsaved">("saved");
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -355,7 +356,7 @@ export function ProjectLauncher() {
     if (removed.length > 0) {
       setEvidence((current) => current.filter((link) => !removed.includes(link.id)));
       setOpenedEvidence((current) => current !== null && removed.includes(current.id) ? null : current);
-      notify("success", removed.length === 1 ? "Alıntı işareti silindi, PDF bağlantısı da kaldırıldı." : `${removed.length} alıntı işareti silindi, PDF bağlantıları da kaldırıldı.`);
+      notify("success", removed.length === 1 ? t("Alıntı işareti silindi, PDF bağlantısı da kaldırıldı.") : t("{n} alıntı işareti silindi, PDF bağlantıları da kaldırıldı.", { n: removed.length }));
       void loadSources(selectedProjectId);
       void fetchBibliography(selectedProjectId).then(setBibliography);
     }
@@ -414,7 +415,7 @@ export function ProjectLauncher() {
       const response = await fetch("/api/images", { method: "POST", body: form });
       const payload: unknown = await response.json().catch(() => null);
       if (response.ok && typeof payload === "object" && payload !== null && "file" in payload && typeof payload.file === "string") stored.push(payload.file);
-      else notify("error", `"${picture.name}" eklenemedi. PNG, JPEG, GIF ya da WebP biçiminde ve 20 MB'tan küçük olmalı.`);
+      else notify("error", t("\"{name}\" eklenemedi. PNG, JPEG, GIF ya da WebP biçiminde ve 20 MB'tan küçük olmalı.", { name: picture.name }));
     }
     const root = editorRootRef.current;
     if (stored.length === 0 || root === null) return;
@@ -577,7 +578,7 @@ export function ProjectLauncher() {
     const response = await fetch(`/api/projects/${selectedProjectId}/document`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: `Bölüm ${sections.length + 1}`, paragraphs: [] })
+      body: JSON.stringify({ title: t("Bölüm {n}", { n: sections.length + 1 }), paragraphs: [] })
     });
     if (!response.ok) {
       notify("error", getErrorMessage(await response.json().catch(() => null)));
@@ -589,7 +590,7 @@ export function ProjectLauncher() {
   }
 
   async function deleteSection(section: DocumentSection): Promise<void> {
-    if (!selectedProjectId || !window.confirm(`"${section.title || "Başlıksız bölüm"}" silinsin mi? İçindeki yazılar da silinir.`)) return;
+    if (!selectedProjectId || !window.confirm(t("\"{title}\" silinsin mi? İçindeki yazılar da silinir.", { title: section.title || t("Başlıksız bölüm") }))) return;
     const response = await fetch(`/api/projects/${selectedProjectId}/document?sectionId=${encodeURIComponent(section.id)}`, { method: "DELETE" });
     if (!response.ok) {
       notify("error", getErrorMessage(await response.json().catch(() => null)));
@@ -613,7 +614,7 @@ export function ProjectLauncher() {
   async function openedProject(project: { projectId: string; name: string }): Promise<void> {
     await flushRef.current();
     await loadProjects(project.projectId);
-    notify("success", `"${project.name}" projesi açıldı.`);
+    notify("success", t("\"{name}\" projesi açıldı.", { name: project.name }));
   }
 
   async function saveSource(form: FormData): Promise<boolean> {
@@ -625,7 +626,7 @@ export function ProjectLauncher() {
     }
     setShowSourceForm(false);
     await loadSources(selectedProjectId, payload.sourceDocumentId);
-    notify("success", "PDF eklendi. Metni seçip sağ tıklayarak paraphrase yapabilirsiniz.");
+    notify("success", t("PDF eklendi. Metni seçip sağ tıklayarak paraphrase yapabilirsiniz."));
     return true;
   }
 
@@ -669,7 +670,7 @@ export function ProjectLauncher() {
     }
     setSelectedSectionId(sectionId);
     await Promise.all([loadDocument(selectedProjectId), loadSources(selectedProjectId)]);
-    notify("success", "Metin, sayfa numaralı referansıyla bölüme eklendi.");
+    notify("success", t("Metin, sayfa numaralı referansıyla bölüme eklendi."));
     return true;
   }
 
@@ -677,13 +678,13 @@ export function ProjectLauncher() {
     return (
       <section className="welcome">
         <h1>Research Workspace</h1>
-        <p>Başlamak için bir proje oluşturun. Her projenin kendi bölümleri, PDF kaynakları ve kaynakçası olur.</p>
+        <p>{t("Başlamak için bir proje oluşturun. Her projenin kendi bölümleri, PDF kaynakları ve kaynakçası olur.")}</p>
         <form className="inline-form" onSubmit={createProject}>
-          <input aria-label="Proje adı" placeholder="Proje adı (ör. Tez)" value={newProjectName} onChange={(event) => setNewProjectName(event.target.value)} maxLength={160} required />
-          <button type="submit">Proje oluştur</button>
+          <input aria-label={t("Proje adı")} placeholder={t("Proje adı (ör. Tez)")} value={newProjectName} onChange={(event) => setNewProjectName(event.target.value)} maxLength={160} required />
+          <button type="submit">{t("Proje oluştur")}</button>
         </form>
         <p className="welcome-open">
-          Başka bilgisayardan bir proje dosyası mı getirdiniz?{" "}
+          {t("Başka bilgisayardan bir proje dosyası mı getirdiniz?")}{" "}
           <OpenProjectFileButton className="secondary-button" onOpened={(project) => openedProject(project)} onError={(text) => notify("error", text)} />
         </p>
         {message === null ? null : <p className={message.kind} role="status">{message.text}</p>}
@@ -754,52 +755,52 @@ export function ProjectLauncher() {
           onOpened={(project) => openedProject(project)}
           notify={notify}
         />
-        <select aria-label="Aktif proje" value={selectedProjectId} onChange={(event) => setSelectedProjectId(event.target.value)}>
+        <select aria-label={t("Aktif proje")} value={selectedProjectId} onChange={(event) => setSelectedProjectId(event.target.value)}>
           {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
         </select>
         {showProjectForm ? (
           <form className="inline-form" onSubmit={(event) => { void createProject(event).then(() => setShowProjectForm(false)); }}>
-            <input aria-label="Yeni proje adı" placeholder="Proje adı" value={newProjectName} onChange={(event) => setNewProjectName(event.target.value)} maxLength={160} required autoFocus />
-            <button type="submit">Oluştur</button>
-            <button className="ghost-button" type="button" onClick={() => setShowProjectForm(false)}>Vazgeç</button>
+            <input aria-label={t("Yeni proje adı")} placeholder={t("Proje adı")} value={newProjectName} onChange={(event) => setNewProjectName(event.target.value)} maxLength={160} required autoFocus />
+            <button type="submit">{t("Oluştur")}</button>
+            <button className="ghost-button" type="button" onClick={() => setShowProjectForm(false)}>{t("Vazgeç")}</button>
           </form>
-        ) : <button className="ghost-button" type="button" onClick={() => setShowProjectForm(true)}>+ Yeni proje</button>}
+        ) : <button className="ghost-button" type="button" onClick={() => setShowProjectForm(true)}>{t("+ Yeni proje")}</button>}
         <span className="spacer" />
-        {sources.length === 0 ? null : <button className="ghost-button" type="button" title="PDF'i tam ekran okuyup yanına not alın" onClick={() => void switchView(true)}>📖 Okuma ve notlar</button>}
-        {selectedProjectId ? <span className="export-links"><span className="muted">Dışa aktar</span><a className="pill-link" href={`/api/projects/${selectedProjectId}/export?format=docx`}>Word</a><a className="pill-link" href={`/api/projects/${selectedProjectId}/export?format=latex`}>LaTeX</a></span> : null}
+        {sources.length === 0 ? null : <button className="ghost-button" type="button" title={t("PDF'i tam ekran okuyup yanına not alın")} onClick={() => void switchView(true)}>{t("📖 Okuma ve notlar")}</button>}
+        {selectedProjectId ? <span className="export-links"><span className="muted">{t("Dışa aktar")}</span><a className="pill-link" href={`/api/projects/${selectedProjectId}/export?format=docx`}>Word</a><a className="pill-link" href={`/api/projects/${selectedProjectId}/export?format=latex`}>LaTeX</a></span> : null}
         <ThemeButton />
-        <button className="ghost-button" type="button" onClick={() => setShowSettings(true)}>⚙ Ayarlar</button>
+        <button className="ghost-button" type="button" onClick={() => setShowSettings(true)}>{t("⚙ Ayarlar")}</button>
       </header>
 
       {message === null ? null : <p className={`toast ${message.kind}`} role="status" onClick={() => setMessage(null)}>{message.text}</p>}
 
       <aside className="app-sidebar">
         <div className="sidebar-heading">
-          <h2>Bölümler</h2>
-          <button className="icon-button" type="button" title="Yeni bölüm" onClick={() => void addSection()}>+</button>
+          <h2>{t("Bölümler")}</h2>
+          <button className="icon-button" type="button" title={t("Yeni bölüm")} onClick={() => void addSection()}>+</button>
         </div>
         <ul className="section-list">
           {sections.map((section) => (
             <li key={section.id} className={section.id === selectedSection?.id ? "active" : ""}>
-              <button type="button" onClick={() => void openSection(section.id)}>{section.title || "Başlıksız bölüm"}</button>
-              {sections.length > 1 ? <button className="delete-button" type="button" title="Bölümü sil" onClick={() => void deleteSection(section)}>×</button> : null}
+              <button type="button" onClick={() => void openSection(section.id)}>{section.title || t("Başlıksız bölüm")}</button>
+              {sections.length > 1 ? <button className="delete-button" type="button" title={t("Bölümü sil")} onClick={() => void deleteSection(section)}>×</button> : null}
             </li>
           ))}
         </ul>
 
         <div className="sidebar-heading">
-          <h2>Kaynaklar</h2>
-          <button className="icon-button" type="button" title="PDF ekle" onClick={() => setShowSourceForm((current) => !current)}>+</button>
+          <h2>{t("Kaynaklar")}</h2>
+          <button className="icon-button" type="button" title={t("PDF ekle")} onClick={() => setShowSourceForm((current) => !current)}>+</button>
         </div>
         {showSourceForm ? (
           <SourceForm onSubmit={saveSource} />
         ) : null}
         <ul className="source-list">
-          {sources.length === 0 ? <li className="muted">Henüz PDF yok. + ile ekleyin.</li> : sources.map((source) => (
+          {sources.length === 0 ? <li className="muted">{t("Henüz PDF yok. + ile ekleyin.")}</li> : sources.map((source) => (
             <li key={source.id} className={source.id === selectedSourceId ? "active" : ""}>
               <button type="button" onClick={() => { setSelectedSourceId(source.id); setOpenedEvidence(null); }}>
                 {source.title}
-                <span className="muted">{[source.author, source.captures.length > 0 ? `${source.captures.length} alıntı` : undefined, source.notes.length > 0 ? `${source.notes.length} not` : undefined].filter(Boolean).join(" · ")}</span>
+                <span className="muted">{[source.author, source.captures.length > 0 ? t("{n} alıntı", { n: source.captures.length }) : undefined, source.notes.length > 0 ? t("{n} not", { n: source.notes.length }) : undefined].filter(Boolean).join(" · ")}</span>
               </button>
             </li>
           ))}
@@ -811,42 +812,42 @@ export function ProjectLauncher() {
           <input
             key={`title-${selectedSection.id}`}
             className="section-title"
-            aria-label="Bölüm başlığı"
+            aria-label={t("Bölüm başlığı")}
             defaultValue={selectedSection.title}
-            placeholder="Bölüm başlığı"
+            placeholder={t("Bölüm başlığı")}
             maxLength={300}
             onBlur={(event) => { if (event.target.value !== selectedSection.title) void saveSection({ title: event.target.value }); }}
             onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
           />
           <div className="editor-meta">
-            <p className="save-state muted">{saveState === "saved" ? "Kaydedildi" : saveState === "saving" ? "Kaydediliyor…" : "Değişiklikler kaydedilecek…"}</p>
+            <p className="save-state muted">{saveState === "saved" ? t("Kaydedildi") : saveState === "saving" ? t("Kaydediliyor…") : t("Değişiklikler kaydedilecek…")}</p>
             <span className="spacer" />
-            <span className="zoom-control" aria-label="Yazı boyutu">
-              <button className="ghost-button" type="button" title="Yazıyı küçült (Ctrl −)" disabled={editorZoom === editorZoomSteps[0]} onClick={() => changeEditorZoom(-1)}>−</button>
-              <button className="ghost-button zoom-value" type="button" title="Normal boyuta dön (Ctrl 0)" onClick={() => changeEditorZoom(0)}>%{Math.round(editorZoom * 100)}</button>
-              <button className="ghost-button" type="button" title="Yazıyı büyüt (Ctrl +)" disabled={editorZoom === editorZoomSteps.at(-1)} onClick={() => changeEditorZoom(1)}>+</button>
+            <span className="zoom-control" aria-label={t("Yazı boyutu")}>
+              <button className="ghost-button" type="button" title={t("Yazıyı küçült (Ctrl −)")} disabled={editorZoom === editorZoomSteps[0]} onClick={() => changeEditorZoom(-1)}>−</button>
+              <button className="ghost-button zoom-value" type="button" title={t("Normal boyuta dön (Ctrl 0)")} onClick={() => changeEditorZoom(0)}>{currentLanguage() === "tr" ? `%${Math.round(editorZoom * 100)}` : `${Math.round(editorZoom * 100)}%`}</button>
+              <button className="ghost-button" type="button" title={t("Yazıyı büyüt (Ctrl +)")} disabled={editorZoom === editorZoomSteps.at(-1)} onClick={() => changeEditorZoom(1)}>+</button>
             </span>
             <span className="references-control">
-              <button className="ghost-button" type="button" title="PDF'lerden alınan alıntı ve paraphrase'lerin listesi (vurgulardan ayrı)" aria-expanded={referencesAt !== null} onClick={(event) => {
+              <button className="ghost-button" type="button" title={t("PDF'lerden alınan alıntı ve paraphrase'lerin listesi (vurgulardan ayrı)")} aria-expanded={referencesAt !== null} onClick={(event) => {
                 setEditorMenu(null);
                 setShowHighlights(false);
                 const rect = event.currentTarget.getBoundingClientRect();
                 setReferencesAt((current) => current !== null ? null : { left: Math.max(8, Math.min(rect.right - 380, window.innerWidth - 388)), top: rect.bottom + 6 });
               }}>
-                ❞ Referanslar{referenceList.length > 0 ? ` (${referenceList.length})` : ""}
+                {t("❞ Referanslar")}{referenceList.length > 0 ? ` (${referenceList.length})` : ""}
               </button>
               {referencesAt === null ? null : (
-                <div className="highlights-panel references-panel" role="dialog" aria-label="Referanslar" style={referencesAt}>
+                <div className="highlights-panel references-panel" role="dialog" aria-label={t("Referanslar")} style={referencesAt}>
                   {referenceList.length === 0
-                    ? <p className="muted">Henüz referans yok. PDF'te bir yeri seçip sağ tıklayın, "Paraphrase" ya da "Alıntı olarak ekle"yi seçin.</p>
+                    ? <p className="muted">{t("Henüz referans yok. PDF'te bir yeri seçip sağ tıklayın, \"Paraphrase\" ya da \"Alıntı olarak ekle\"yi seçin.")}</p>
                     : <ol>
                       {referenceList.map(({ sectionId, link, number }) => (
                         <li key={link.id}>
-                          <button className="highlight-item" type="button" title="Yazıda ve PDF'te göster" onClick={() => void showReference(sectionId, link)}>
+                          <button className="highlight-item" type="button" title={t("Yazıda ve PDF'te göster")} onClick={() => void showReference(sectionId, link)}>
                             <span className={`reference-number ${link.status === "PARAPHRASE" ? "paraphrase" : "quote"}`}>{number}</span>
                             <span className="reference-body">
                               <span className="highlight-text">{link.selectedText}</span>
-                              <span className="muted reference-meta">{link.status === "PARAPHRASE" ? "Paraphrase" : "Alıntı"} · {link.sourceTitle}, s. {link.pageNumber}{sections.length > 1 ? ` · ${sections.find((section) => section.id === sectionId)?.title || "Başlıksız bölüm"}` : ""}</span>
+                              <span className="muted reference-meta">{link.status === "PARAPHRASE" ? t("Paraphrase") : t("Alıntı")} · {link.sourceTitle}, {t("s.")} {link.pageNumber}{sections.length > 1 ? ` · ${sections.find((section) => section.id === sectionId)?.title || t("Başlıksız bölüm")}` : ""}</span>
                             </span>
                           </button>
                         </li>
@@ -856,33 +857,33 @@ export function ProjectLauncher() {
               )}
             </span>
             <span className="highlights-control">
-              <button className="ghost-button" type="button" title="Vurgular listesi. Yazıda bir yeri seçip sağ tıklayarak vurgulayabilirsiniz." aria-expanded={showHighlights} onClick={(event) => {
+              <button className="ghost-button" type="button" title={t("Vurgular listesi. Yazıda bir yeri seçip sağ tıklayarak vurgulayabilirsiniz.")} aria-expanded={showHighlights} onClick={(event) => {
                 setEditorMenu(null);
                 setReferencesAt(null);
                 const rect = event.currentTarget.getBoundingClientRect();
                 setHighlightsAt((current) => current !== null ? null : { left: Math.max(8, Math.min(rect.right - 380, window.innerWidth - 388)), top: rect.bottom + 6 });
               }}>
-                🖍 Vurgular{highlightList.length > 0 ? ` (${highlightList.length})` : ""}
+                {t("🖍 Vurgular")}{highlightList.length > 0 ? ` (${highlightList.length})` : ""}
               </button>
               {showHighlights ? (
-                <div className="highlights-panel" role="dialog" aria-label="Vurgular" style={highlightsAt ?? undefined}>
+                <div className="highlights-panel" role="dialog" aria-label={t("Vurgular")} style={highlightsAt ?? undefined}>
                   {highlightList.length === 0
-                    ? <p className="muted">Henüz vurgu yok. Yazıda bir yeri seçip sağ tıklayın ve bir renk seçin.</p>
+                    ? <p className="muted">{t("Henüz vurgu yok. Yazıda bir yeri seçip sağ tıklayın ve bir renk seçin.")}</p>
                     : <ol>
                       {highlightList.map((item) => (
                         <li key={item.id}>
-                          <button className="highlight-item" type="button" title="Yazıda göster" onClick={() => void showHighlight(item)}>
+                          <button className="highlight-item" type="button" title={t("Yazıda göster")} onClick={() => void showHighlight(item)}>
                             <span className="highlight-number" data-color={item.color}>{item.number}</span>
                             <span className="highlight-text">{item.text}</span>
-                            {sections.length > 1 ? <span className="muted highlight-section">{sections.find((section) => section.id === item.sectionId)?.title || "Başlıksız bölüm"}</span> : null}
+                            {sections.length > 1 ? <span className="muted highlight-section">{sections.find((section) => section.id === item.sectionId)?.title || t("Başlıksız bölüm")}</span> : null}
                           </button>
-                          <button className="delete-button" type="button" title="Vurguyu kaldır" onClick={() => void changeHighlight(item.id, null)}>×</button>
+                          <button className="delete-button" type="button" title={t("Vurguyu kaldır")} onClick={() => void changeHighlight(item.id, null)}>×</button>
                         </li>
                       ))}
                     </ol>}
                   <label className="highlight-motion">
                     <input type="checkbox" checked={highlightMotion} onChange={(event) => { setHighlightMotion(event.target.checked); writeStorage(highlightMotionKey, event.target.checked ? "on" : "off"); }} />
-                    Renkler hafifçe aksın
+                    {t("Renkler hafifçe aksın")}
                   </label>
                 </div>
               ) : null}
@@ -890,13 +891,13 @@ export function ProjectLauncher() {
             <button
               className="ghost-button"
               type="button"
-              title="Resim ekle (resmi yazının içine sürükleyip bırakabilir ya da yapıştırabilirsiniz)"
+              title={t("Resim ekle (resmi yazının içine sürükleyip bırakabilir ya da yapıştırabilirsiniz)")}
               onMouseDown={() => {
                 const anchor = window.getSelection()?.anchorNode ?? null;
                 imageAnchorRef.current = anchor !== null && editorRootRef.current?.contains(anchor) ? anchor : null;
               }}
               onClick={() => imageInputRef.current?.click()}
-            >🖼 Resim ekle</button>
+            >{t("🖼 Resim ekle")}</button>
             <input
               ref={imageInputRef}
               type="file"
@@ -923,11 +924,11 @@ export function ProjectLauncher() {
             onContextMenu={openEditorMenu}
           />
           {sectionEvidence.length === 0 ? null : <div className="evidence-links">
-            <h3>Bu bölümdeki referanslar</h3>
-            {sectionEvidence.map((link) => <button className="link-button" type="button" key={link.id} onClick={() => openEvidence(link)}>{link.sourceTitle}, s. {link.pageNumber}{link.note ? ` — ${link.note}` : ""}</button>)}
+            <h3>{t("Bu bölümdeki referanslar")}</h3>
+            {sectionEvidence.map((link) => <button className="link-button" type="button" key={link.id} onClick={() => openEvidence(link)}>{link.sourceTitle}, {t("s.")} {link.pageNumber}{link.note ? ` — ${link.note}` : ""}</button>)}
           </div>}
           {bibliography.length === 0 ? null : <details className="bibliography">
-            <summary>Kaynakça (APA 7)</summary>
+            <summary>{t("Kaynakça (APA 7)")}</summary>
             {bibliography.map((entry, index) => <p key={`${entry}-${index}`}>{entry}</p>)}
           </details>}
         </div>}
@@ -942,53 +943,53 @@ export function ProjectLauncher() {
           onContextMenu={(event) => event.preventDefault()}
         >
           {editorMenu.selection === null ? null : <>
-            <p className="menu-label">Vurgula: önce şekil, sonra renk</p>
+            <p className="menu-label">{t("Vurgula: önce şekil, sonra renk")}</p>
             <div className="highlight-shapes">
               {highlightShapes.map((shape) => (
-                <button key={shape.id} className="shape-option" type="button" aria-pressed={highlightShape === shape.id} title={shape.name} onClick={() => { setHighlightShape(shape.id); writeStorage(highlightShapeKey, shape.id); }}>
+                <button key={shape.id} className="shape-option" type="button" aria-pressed={highlightShape === shape.id} title={t(shape.name)} onClick={() => { setHighlightShape(shape.id); writeStorage(highlightShapeKey, shape.id); }}>
                   <mark className="doc-highlight" data-color={lastHighlightColor} data-shape={shape.id}>Abc</mark>
-                  <span>{shape.name}</span>
+                  <span>{t(shape.name)}</span>
                 </button>
               ))}
             </div>
             <div className="highlight-swatches">
-              {highlightColors.map((color) => <button key={color.id} className="highlight-swatch" type="button" role="menuitem" data-color={color.id} title={color.name} aria-label={`${color.name} ile vurgula`} onClick={() => void highlightSelection(color.id)} />)}
+              {highlightColors.map((color) => <button key={color.id} className="highlight-swatch" type="button" role="menuitem" data-color={color.id} title={t(color.name)} aria-label={t("{color} ile vurgula", { color: t(color.name) })} onClick={() => void highlightSelection(color.id)} />)}
             </div>
           </>}
           {editorMenu.highlightId === null ? null : <>
-            <p className="menu-label">Vurgu {highlightList.find((item) => item.id === editorMenu.highlightId)?.number ?? ""}: şeklini ya da rengini değiştir</p>
+            <p className="menu-label">{t("Vurgu {n}: şeklini ya da rengini değiştir", { n: highlightList.find((item) => item.id === editorMenu.highlightId)?.number ?? "" })}</p>
             <div className="highlight-shapes">
               {highlightShapes.map((shape) => (
-                <button key={shape.id} className="shape-option" type="button" role="menuitem" title={shape.name} onClick={() => void changeHighlight(editorMenu.highlightId as string, { shape: shape.id })}>
+                <button key={shape.id} className="shape-option" type="button" role="menuitem" title={t(shape.name)} onClick={() => void changeHighlight(editorMenu.highlightId as string, { shape: shape.id })}>
                   <mark className="doc-highlight" data-color={highlightList.find((item) => item.id === editorMenu.highlightId)?.color ?? lastHighlightColor} data-shape={shape.id}>Abc</mark>
-                  <span>{shape.name}</span>
+                  <span>{t(shape.name)}</span>
                 </button>
               ))}
             </div>
             <div className="highlight-swatches">
-              {highlightColors.map((color) => <button key={color.id} className="highlight-swatch" type="button" role="menuitem" data-color={color.id} title={color.name} aria-label={`Rengi ${color.name} yap`} onClick={() => void changeHighlight(editorMenu.highlightId as string, { color: color.id })} />)}
+              {highlightColors.map((color) => <button key={color.id} className="highlight-swatch" type="button" role="menuitem" data-color={color.id} title={t(color.name)} aria-label={t("Rengi {color} yap", { color: t(color.name) })} onClick={() => void changeHighlight(editorMenu.highlightId as string, { color: color.id })} />)}
             </div>
-            <button className="menu-item" type="button" role="menuitem" onClick={() => void changeHighlight(editorMenu.highlightId as string, null)}>Vurguyu kaldır</button>
+            <button className="menu-item" type="button" role="menuitem" onClick={() => void changeHighlight(editorMenu.highlightId as string, null)}>{t("Vurguyu kaldır")}</button>
           </>}
           {editorMenu.selection === null ? null : (
-            <button className="menu-item" type="button" role="menuitem" onClick={() => { document.execCommand("copy"); setEditorMenu(null); }}>Kopyala</button>
+            <button className="menu-item" type="button" role="menuitem" onClick={() => { document.execCommand("copy"); setEditorMenu(null); }}>{t("Kopyala")}</button>
           )}
         </div>
       )}
 
       <PaneSplitter onResize={(width) => { setReaderWidth(width); writeStorage(readerWidthKey, String(Math.round(width))); }} />
 
-      <section className="reader-column" aria-label="PDF okuyucu">
+      <section className="reader-column" aria-label={t("PDF okuyucu")}>
         {openedEvidence === null ? null : (
           <div className="evidence-card">
-            <button className="delete-button" type="button" title="Kapat" onClick={() => setOpenedEvidence(null)}>×</button>
-            <p className="muted">{openedEvidence.sourceTitle}, sayfa {openedEvidence.pageNumber}</p>
+            <button className="delete-button" type="button" title={t("Kapat")} onClick={() => setOpenedEvidence(null)}>×</button>
+            <p className="muted">{t("{title}, sayfa {page}", { title: openedEvidence.sourceTitle, page: openedEvidence.pageNumber })}</p>
             <blockquote>{openedEvidence.selectedText}</blockquote>
-            {openedEvidence.note ? <p><strong>Neden aldım:</strong> {openedEvidence.note}</p> : null}
+            {openedEvidence.note ? <p><strong>{t("Neden aldım:")}</strong> {openedEvidence.note}</p> : null}
           </div>
         )}
         {selectedSource === undefined
-          ? <p className="muted reader-empty">Bir PDF seçin ya da soldan + ile ekleyin.</p>
+          ? <p className="muted reader-empty">{t("Bir PDF seçin ya da soldan + ile ekleyin.")}</p>
           : <PdfReader url={selectedSource.pdfUrl} jumpToPage={jumpToPage} highlights={highlights} onSelection={handleSelection} resumeKey={selectedSource.id} onHighlightClick={(linkId) => void showReferenceFromPdf(linkId)} />}
       </section>
 
@@ -1012,7 +1013,7 @@ function PaneSplitter({ onResize }: { onResize: (readerWidth: number) => void })
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", stop);
   }
-  return <div className="pane-splitter" role="separator" aria-orientation="vertical" title="Sürükleyerek PDF alanını genişletin" onPointerDown={startDrag} />;
+  return <div className="pane-splitter" role="separator" aria-orientation="vertical" title={t("Sürükleyerek PDF alanını genişletin")} onPointerDown={startDrag} />;
 }
 
 // Choosing a PDF fills in its title, authors and year from the file (and Crossref, when it has a DOI);
@@ -1060,14 +1061,14 @@ function SourceForm({ onSubmit }: { onSubmit: (form: FormData) => Promise<boolea
 
   return (
     <form className="source-form" onSubmit={submit}>
-      <input type="file" accept="application/pdf,.pdf" required aria-label="PDF dosyası" onChange={(event) => void chooseFile(event.target.files?.[0] ?? null)} />
-      {reading ? <p className="muted">PDF'teki bilgiler okunuyor…</p> : null}
-      <input aria-label="Kaynak başlığı" placeholder="Kaynak başlığı" required maxLength={500} value={details.title} onChange={update("title")} />
-      <input aria-label="Yazarlar" placeholder="Yazar: Soyad, Ad; Soyad, Ad" maxLength={300} value={details.authors} onChange={update("authors")} />
-      <input aria-label="Yıl" placeholder="Yıl" inputMode="numeric" pattern="[0-9]{4}" value={details.year} onChange={update("year")} />
+      <input type="file" accept="application/pdf,.pdf" required aria-label={t("PDF dosyası")} onChange={(event) => void chooseFile(event.target.files?.[0] ?? null)} />
+      {reading ? <p className="muted">{t("PDF'teki bilgiler okunuyor…")}</p> : null}
+      <input aria-label={t("Kaynak başlığı")} placeholder={t("Kaynak başlığı")} required maxLength={500} value={details.title} onChange={update("title")} />
+      <input aria-label={t("Yazarlar")} placeholder={t("Yazar: Soyad, Ad; Soyad, Ad")} maxLength={300} value={details.authors} onChange={update("authors")} />
+      <input aria-label={t("Yıl")} placeholder={t("Yıl")} inputMode="numeric" pattern="[0-9]{4}" value={details.year} onChange={update("year")} />
       {details.doi ? <p className="muted">DOI: {details.doi}</p> : null}
-      {file !== null && !reading ? <p className="muted">Bilgiler PDF'ten alındı, kontrol edip düzeltebilirsiniz.</p> : null}
-      <button type="submit" disabled={reading || saving}>{saving ? "Kaydediliyor…" : "PDF'i kaydet"}</button>
+      {file !== null && !reading ? <p className="muted">{t("Bilgiler PDF'ten alındı, kontrol edip düzeltebilirsiniz.")}</p> : null}
+      <button type="submit" disabled={reading || saving}>{saving ? t("Kaydediliyor…") : t("PDF'i kaydet")}</button>
     </form>
   );
 }
@@ -1108,12 +1109,12 @@ function EditorArea({ rootRef, figurePrefix, blocks, evidence, onInput, onBlur, 
     <div
       ref={rootRef}
       className="document-writing-area"
-      aria-label="Bölüm metni"
+      aria-label={t("Bölüm metni")}
       aria-multiline="true"
       contentEditable
       role="textbox"
       suppressContentEditableWarning
-      data-placeholder="Yazmaya başlayın. PDF'te bir metni seçip sağ tıklayarak paraphrase'ini buraya ekleyebilirsiniz."
+      data-placeholder={t("Yazmaya başlayın. PDF'te bir metni seçip sağ tıklayarak paraphrase'ini buraya ekleyebilirsiniz.")}
       onInput={(event) => onInput(readEditorParagraphs(event.currentTarget))}
       onMouseDown={(event) => { if (openMarker(event.target)) event.preventDefault(); }}
       onClick={(event) => {
@@ -1144,12 +1145,12 @@ function EditorArea({ rootRef, figurePrefix, blocks, evidence, onInput, onBlur, 
     >
       {initial.blocks.map((block) => block.image !== undefined ? (
         <figure key={block.nodeId} className="doc-figure" data-node-id={block.nodeId} data-image={block.image} contentEditable={false}>
-          <img src={`/api/images/${block.image}`} alt={block.text || "Resim"} draggable={false} />
+          <img src={`/api/images/${block.image}`} alt={block.text || t("Resim")} draggable={false} />
           <div className="figure-caption-row">
             <span className="figure-number" data-prefix={figurePrefix} aria-hidden="true" />
-            <figcaption contentEditable suppressContentEditableWarning data-placeholder="Resim açıklaması yazın">{block.text}</figcaption>
+            <figcaption contentEditable suppressContentEditableWarning data-placeholder={t("Resim açıklaması yazın")}>{block.text}</figcaption>
           </div>
-          <button className="figure-remove" type="button" title="Resmi kaldır" data-remove-figure>×</button>
+          <button className="figure-remove" type="button" title={t("Resmi kaldır")} data-remove-figure>×</button>
         </figure>
       ) : (
         <p key={block.nodeId} data-node-id={block.nodeId}>
@@ -1171,9 +1172,9 @@ function EvidenceMarkerChip({ linkId, link }: { linkId: string; link: EvidenceLi
       className={`evidence-marker ${kind}`}
       contentEditable={false}
       data-link-id={linkId}
-      title={link === undefined ? "Alıntı" : `${kind === "quote" ? "Alıntı" : "Paraphrase"}: ${link.sourceTitle}, s. ${link.pageNumber}. Tıklayınca PDF'te gösterir; silerseniz bağlantı da silinir.`}
+      title={link === undefined ? t("Alıntı") : t("{kind}: {title}, s. {page}. Tıklayınca PDF'te gösterir; silerseniz bağlantı da silinir.", { kind: kind === "quote" ? t("Alıntı") : t("Paraphrase"), title: link.sourceTitle, page: link.pageNumber })}
     >
-      ❞{link === undefined ? "" : ` s.${link.pageNumber}`}
+      ❞{link === undefined ? "" : ` ${t("s.{page}", { page: link.pageNumber })}`}
     </span>
   );
 }
@@ -1291,7 +1292,7 @@ function ParaphraseDialog({ selection, sourceTitle, sections, defaultSectionId, 
   const isParaphrase = selection.action === "paraphrase";
   const [note, setNote] = useState("");
   const [sectionId, setSectionId] = useState(defaultSectionId);
-  const [language, setLanguage] = useState(readStorage("research-workspace.paraphrase-language") ?? "tr");
+  const [language, setLanguage] = useState(readStorage("research-workspace.paraphrase-language") ?? currentLanguage());
   const [alternatives, setAlternatives] = useState<Alternative[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1318,7 +1319,7 @@ function ParaphraseDialog({ selection, sourceTitle, sections, defaultSectionId, 
       }
       setAlternatives(payload.alternatives as Alternative[]);
     } catch {
-      setError("Öneriler alınamadı.");
+      setError(t("Öneriler alınamadı."));
     } finally {
       setLoading(false);
     }
@@ -1335,28 +1336,28 @@ function ParaphraseDialog({ selection, sourceTitle, sections, defaultSectionId, 
     <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <form className="app-dialog" role="dialog" aria-modal="true" aria-labelledby="paraphrase-heading" onSubmit={submit}>
         <div className="dialog-header">
-          <h2 id="paraphrase-heading">{isParaphrase ? "Paraphrase" : "Alıntı ekle"}</h2>
-          <button className="delete-button" type="button" title="Kapat" onClick={onClose}>×</button>
+          <h2 id="paraphrase-heading">{isParaphrase ? t("Paraphrase") : t("Alıntı ekle")}</h2>
+          <button className="delete-button" type="button" title={t("Kapat")} onClick={onClose}>×</button>
         </div>
-        <p className="muted">{sourceTitle}, sayfa {selection.pageNumber}</p>
+        <p className="muted">{t("{title}, sayfa {page}", { title: sourceTitle, page: selection.pageNumber })}</p>
         <blockquote>{selection.text}</blockquote>
 
-        <label htmlFor="paraphrase-note">Neden bu alıntıyı alıyorum? (sonradan hatırlamak için)</label>
-        <textarea id="paraphrase-note" rows={2} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ör. Giriş bölümünde yöntem seçimini desteklemek için" />
+        <label htmlFor="paraphrase-note">{t("Neden bu alıntıyı alıyorum? (sonradan hatırlamak için)")}</label>
+        <textarea id="paraphrase-note" rows={2} value={note} onChange={(event) => setNote(event.target.value)} placeholder={t("Ör. Giriş bölümünde yöntem seçimini desteklemek için")} />
 
         {isParaphrase ? <>
           <div className="suggestion-controls">
-            <select aria-label="Paraphrase dili" value={language} onChange={(event) => setLanguage(event.target.value)}>
-              <option value="tr">Türkçe</option>
-              <option value="en">İngilizce</option>
-              <option value="source">Kaynağın dilinde</option>
+            <select aria-label={t("Paraphrase dili")} value={language} onChange={(event) => setLanguage(event.target.value)}>
+              <option value="tr">{t("Türkçe")}</option>
+              <option value="en">{t("İngilizce")}</option>
+              <option value="source">{t("Kaynağın dilinde")}</option>
             </select>
-            <button className="secondary-button" type="button" onClick={() => void copyRequest()}>{copied ? "Kopyalandı" : "İsteği kopyala"}</button>
+            <button className="secondary-button" type="button" onClick={() => void copyRequest()}>{copied ? t("Kopyalandı") : t("İsteği kopyala")}</button>
             {hasApiKey
-              ? <button className="secondary-button" type="button" disabled={loading} onClick={() => void loadAlternatives()}>{loading ? "Öneriler hazırlanıyor…" : alternatives.length === 0 ? "Alternatifler öner" : "Yeniden öner"}</button>
-              : <button className="link-like" type="button" onClick={onOpenSettings}>API anahtarım var</button>}
+              ? <button className="secondary-button" type="button" disabled={loading} onClick={() => void loadAlternatives()}>{loading ? t("Öneriler hazırlanıyor…") : alternatives.length === 0 ? t("Alternatifler öner") : t("Yeniden öner")}</button>
+              : <button className="link-like" type="button" onClick={onOpenSettings}>{t("API anahtarım var")}</button>}
           </div>
-          {copied ? <p className="muted">İsteği ChatGPT'ye ya da Claude'a yapıştırın, beğendiğiniz cevabı aşağıdaki kutuya yapıştırın.</p> : null}
+          {copied ? <p className="muted">{t("İsteği ChatGPT'ye ya da Claude'a yapıştırın, beğendiğiniz cevabı aşağıdaki kutuya yapıştırın.")}</p> : null}
           {error === null ? null : <p className="error" role="alert">{error}</p>}
           {alternatives.length === 0 ? null : <div className="alternatives">
             {alternatives.map((alternative, index) => (
@@ -1366,16 +1367,16 @@ function ParaphraseDialog({ selection, sourceTitle, sections, defaultSectionId, 
               </button>
             ))}
           </div>}
-          <label htmlFor="paraphrase-text">Benim paraphrase'im (yazın ya da bir öneriyi yapıştırıp düzenleyin)</label>
-          <textarea id="paraphrase-text" rows={5} required value={paraphrase} onChange={(event) => setParaphrase(event.target.value)} placeholder="Fikri kendi akademik cümlelerinizle yazın" />
+          <label htmlFor="paraphrase-text">{t("Benim paraphrase'im (yazın ya da bir öneriyi yapıştırıp düzenleyin)")}</label>
+          <textarea id="paraphrase-text" rows={5} required value={paraphrase} onChange={(event) => setParaphrase(event.target.value)} placeholder={t("Fikri kendi akademik cümlelerinizle yazın")} />
         </> : null}
 
         <div className="dialog-footer">
-          <label htmlFor="paraphrase-section">Eklenecek bölüm</label>
+          <label htmlFor="paraphrase-section">{t("Eklenecek bölüm")}</label>
           <select id="paraphrase-section" value={sectionId} onChange={(event) => setSectionId(event.target.value)}>
-            {sections.map((section) => <option key={section.id} value={section.id}>{section.title || "Başlıksız bölüm"}</option>)}
+            {sections.map((section) => <option key={section.id} value={section.id}>{section.title || t("Başlıksız bölüm")}</option>)}
           </select>
-          <button type="submit" disabled={inserting || (isParaphrase && paraphrase.trim().length === 0)}>{inserting ? "Ekleniyor…" : "Referansla ekle"}</button>
+          <button type="submit" disabled={inserting || (isParaphrase && paraphrase.trim().length === 0)}>{inserting ? t("Ekleniyor…") : t("Referansla ekle")}</button>
         </div>
       </form>
     </div>
@@ -1428,7 +1429,7 @@ function SettingsDialog({ hasApiKey, figureLabel, onFigureLabel, onClose, onSave
     if (payload === null) return;
     setUpdates((current) => ({ ...current, hasUpdateToken: payload.hasUpdateToken === true }));
     setUpdateToken("");
-    setUpdateMessage(payload.hasUpdateToken === true ? "Kaydedildi. Program güncellemeleri bu anahtarla kontrol edecek." : "Anahtar silindi.");
+    setUpdateMessage(payload.hasUpdateToken === true ? t("Kaydedildi. Program güncellemeleri bu anahtarla kontrol edecek.") : t("Anahtar silindi."));
   }
 
   async function saveOpenAtLogin(openAtLogin: boolean): Promise<void> {
@@ -1441,22 +1442,33 @@ function SettingsDialog({ hasApiKey, figureLabel, onFigureLabel, onClose, onSave
     <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="app-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-heading">
         <div className="dialog-header">
-          <h2 id="settings-heading">Ayarlar</h2>
-          <button className="delete-button" type="button" title="Kapat" onClick={onClose}>×</button>
+          <h2 id="settings-heading">{t("Ayarlar")}</h2>
+          <button className="delete-button" type="button" title={t("Kapat")} onClick={onClose}>×</button>
+        </div>
+        <div className="settings-section">
+          <h3>{t("Dil")} · Language</h3>
+          <label htmlFor="app-language">{t("Programın dili")}</label>
+          <select id="app-language" value={currentLanguage()} onChange={(event) => {
+            void put({ language: event.target.value }).then((payload) => { if (payload !== null) window.location.reload(); });
+          }}>
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+          </select>
+          <p className="muted">{t("Dil değişince program yeniden yüklenir; yazdıklarınız kaybolmaz.")}</p>
         </div>
         <form className="settings-section" onSubmit={saveApiKey}>
-          <h3>Paraphrase önerileri</h3>
-          <p>Paraphrase önerileri Claude yapay zekâsıyla hazırlanır. Bunun için bir Anthropic API anahtarı gerekir (console.anthropic.com adresinden alınır). Anahtar yalnızca bu bilgisayarda saklanır; öneri isterken seçtiğiniz metin Anthropic'e gönderilir.</p>
-          <p className="muted">{hasApiKey ? "Bir anahtar kayıtlı. Değiştirmek için yenisini girin, silmek için boş bırakıp kaydedin." : "Henüz anahtar girilmedi."}</p>
-          <label htmlFor="api-key">Anthropic API anahtarı</label>
+          <h3>{t("Paraphrase önerileri")}</h3>
+          <p>{t("Paraphrase önerileri Claude yapay zekâsıyla hazırlanır. Bunun için bir Anthropic API anahtarı gerekir (console.anthropic.com adresinden alınır). Anahtar yalnızca bu bilgisayarda saklanır; öneri isterken seçtiğiniz metin Anthropic'e gönderilir.")}</p>
+          <p className="muted">{hasApiKey ? t("Bir anahtar kayıtlı. Değiştirmek için yenisini girin, silmek için boş bırakıp kaydedin.") : t("Henüz anahtar girilmedi.")}</p>
+          <label htmlFor="api-key">{t("Anthropic API anahtarı")}</label>
           <input id="api-key" type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="sk-ant-..." />
           <div className="dialog-footer">
-            <button type="submit">Kaydet</button>
+            <button type="submit">{t("Kaydet")}</button>
           </div>
         </form>
         <div className="settings-section">
-          <h3>Resim yazıları</h3>
-          <label htmlFor="figure-label">Resimlerin altındaki numara</label>
+          <h3>{t("Resim yazıları")}</h3>
+          <label htmlFor="figure-label">{t("Resimlerin altındaki numara")}</label>
           <select id="figure-label" value={figureLabel} onChange={(event) => {
             const label = event.target.value;
             onFigureLabel(label);
@@ -1465,29 +1477,29 @@ function SettingsDialog({ hasApiKey, figureLabel, onFigureLabel, onClose, onSave
             <option value="Şekil">Şekil 1.1, Şekil 1.2 …</option>
             <option value="Figure">Figure 1.1, Figure 1.2 …</option>
           </select>
-          <p className="muted">İlk sayı bölümün sırası, ikincisi o bölümdeki resmin sırasıdır. Word'e aktarınca Word'ün kendi "Resim Yazısı" olarak gelir; Word'de şekiller listesi de oluşturabilirsiniz.</p>
+          <p className="muted">{t("İlk sayı bölümün sırası, ikincisi o bölümdeki resmin sırasıdır. Word'e aktarınca Word'ün kendi \"Resim Yazısı\" olarak gelir; Word'de şekiller listesi de oluşturabilirsiniz.")}</p>
         </div>
         {updates.isDesktop ? (
           <div className="settings-section">
-            <h3>Açılış</h3>
+            <h3>{t("Açılış")}</h3>
             <label className="checkbox-row">
               <input type="checkbox" checked={updates.openAtLogin} onChange={(event) => void saveOpenAtLogin(event.target.checked)} />
-              Bilgisayar açılınca programı başlat
+              {t("Bilgisayar açılınca programı başlat")}
             </label>
-            <p className="muted">Program her açılışta en son çalıştığınız projeye, bölüme, PDF'e ve sayfaya döner. Yazdıklarınız ve notlarınız siz yazarken kaydedilir.</p>
+            <p className="muted">{t("Program her açılışta en son çalıştığınız projeye, bölüme, PDF'e ve sayfaya döner. Yazdıklarınız ve notlarınız siz yazarken kaydedilir.")}</p>
           </div>
         ) : null}
         {updates.isDesktop ? (
           <form className="settings-section" onSubmit={saveUpdateToken}>
-            <h3>Otomatik güncelleme</h3>
-            <p>Güncellemeler gizli GitHub deposundan indirilir. Bunun için GitHub'da oluşturduğunuz, yalnızca okuma izni olan erişim anahtarını buraya bir kez girin. Anahtar yalnızca bu bilgisayarda saklanır.</p>
-            <p className="muted">{updates.hasUpdateToken ? "Bir anahtar kayıtlı. Değiştirmek için yenisini girin, silmek için boş bırakıp kaydedin." : "Henüz anahtar girilmedi."}</p>
-            <label htmlFor="update-token">GitHub erişim anahtarı</label>
+            <h3>{t("Otomatik güncelleme")}</h3>
+            <p>{t("Güncellemeler gizli GitHub deposundan indirilir. Bunun için GitHub'da oluşturduğunuz, yalnızca okuma izni olan erişim anahtarını buraya bir kez girin. Anahtar yalnızca bu bilgisayarda saklanır.")}</p>
+            <p className="muted">{updates.hasUpdateToken ? t("Bir anahtar kayıtlı. Değiştirmek için yenisini girin, silmek için boş bırakıp kaydedin.") : t("Henüz anahtar girilmedi.")}</p>
+            <label htmlFor="update-token">{t("GitHub erişim anahtarı")}</label>
             <input id="update-token" type="password" autoComplete="off" value={updateToken} onChange={(event) => setUpdateToken(event.target.value)} placeholder="github_pat_..." />
             {updateMessage === null ? null : <p className="success" role="status">{updateMessage}</p>}
-            {updates.updateStatus === null ? null : <p className="muted">Son kontrol ({new Date(updates.updateStatus.at).toLocaleString("tr-TR")}): {updates.updateStatus.message}</p>}
+            {updates.updateStatus === null ? null : <p className="muted">{t("Son kontrol ({at}): {message}", { at: new Date(updates.updateStatus.at).toLocaleString(locale()), message: updates.updateStatus.message })}</p>}
             <div className="dialog-footer">
-              <button type="submit">Kaydet</button>
+              <button type="submit">{t("Kaydet")}</button>
             </div>
           </form>
         ) : null}
@@ -1499,15 +1511,16 @@ function SettingsDialog({ hasApiKey, figureLabel, onFigureLabel, onClose, onSave
 
 // A ready-made request for any chat assistant, for people who use the app without an API key.
 function buildParaphraseRequest(text: string, note: string, language: string): string {
-  const target = language === "en" ? "İngilizce" : language === "source" ? "metnin kendi dilinde" : "Türkçe";
+  const english = currentLanguage() === "en";
+  const target = language === "en" ? (english ? "in English" : "İngilizce") : language === "source" ? t("metnin kendi dilinde") : english ? "in Turkish" : "Türkçe";
   return [
-    `Aşağıdaki akademik alıntıyı ${target} olarak 4 farklı şekilde paraphrase et.`,
-    "Anlamı, iddiaları ve temkinli ifadeleri aynen koru; yeni bilgi, örnek ya da yorum ekleme.",
-    "Seçenekler yaklaşım olarak farklı olsun: yakın akademik ifade, cümle yapısı değiştirilmiş hali, kısa özet ve daha sade bir anlatım.",
-    "Teknik terimler ve özel adlar dışında alıntıdan art arda dörtten fazla kelime kopyalama. Kaynak, tırnak işareti veya sayfa numarası ekleme.",
-    ...(note.trim() ? [`Bu alıntıyı şu amaçla kullanıyorum: ${note.trim()}`] : []),
+    t("Aşağıdaki akademik alıntıyı {target} olarak 4 farklı şekilde paraphrase et.", { target }),
+    t("Anlamı, iddiaları ve temkinli ifadeleri aynen koru; yeni bilgi, örnek ya da yorum ekleme."),
+    t("Seçenekler yaklaşım olarak farklı olsun: yakın akademik ifade, cümle yapısı değiştirilmiş hali, kısa özet ve daha sade bir anlatım."),
+    t("Teknik terimler ve özel adlar dışında alıntıdan art arda dörtten fazla kelime kopyalama. Kaynak, tırnak işareti veya sayfa numarası ekleme."),
+    ...(note.trim() ? [t("Bu alıntıyı şu amaçla kullanıyorum: {note}", { note: note.trim() })] : []),
     "",
-    "Alıntı:",
+    t("Alıntı:"),
     `"${text}"`
   ].join("\n");
 }
@@ -1526,5 +1539,5 @@ async function copyText(text: string): Promise<void> {
 }
 
 function getErrorMessage(value: unknown): string {
-  return typeof value === "object" && value !== null && "error" in value && typeof value.error === "string" ? value.error : "İşlem tamamlanamadı.";
+  return typeof value === "object" && value !== null && "error" in value && typeof value.error === "string" ? value.error : t("İşlem tamamlanamadı.");
 }

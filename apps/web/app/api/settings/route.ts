@@ -2,8 +2,9 @@ import { readFile } from "node:fs/promises";
 
 import { NextResponse } from "next/server";
 
-import { type AppSettings, getAnthropicApiKey, readAppSettings, writeAppSettings } from "../../../lib/app-settings";
+import { type AppSettings, figureLabelOf, getAnthropicApiKey, languageOf, readAppSettings, writeAppSettings } from "../../../lib/app-settings";
 import { isFigureLabel } from "../../../lib/figure-numbers";
+import { isLanguage } from "../../../lib/i18n";
 
 export const runtime = "nodejs";
 
@@ -13,7 +14,8 @@ async function settingsStatus(settings: AppSettings) {
     hasUpdateToken: settings.githubUpdateToken !== undefined,
     isDesktop: process.env.RESEARCH_DESKTOP === "1",
     openAtLogin: settings.openAtLogin !== false,
-    figureLabel: isFigureLabel(settings.figureLabel) ? settings.figureLabel : "Şekil",
+    figureLabel: figureLabelOf(settings),
+    language: languageOf(settings),
     updateStatus: await readUpdateStatus()
   };
 }
@@ -42,12 +44,14 @@ export async function PUT(request: Request): Promise<NextResponse> {
   const fields = { apiKey: "anthropicApiKey", updateToken: "githubUpdateToken" } as const;
   const openAtLogin = typeof payload === "object" && payload !== null && "openAtLogin" in payload && typeof payload.openAtLogin === "boolean" ? payload.openAtLogin : undefined;
   const figureLabel = typeof payload === "object" && payload !== null && "figureLabel" in payload && isFigureLabel(payload.figureLabel) ? payload.figureLabel : undefined;
-  if (typeof payload !== "object" || payload === null || (openAtLogin === undefined && figureLabel === undefined && !Object.keys(fields).some((name) => typeof (payload as Record<string, unknown>)[name] === "string"))) {
-    return NextResponse.json({ error: "An API key, update token or start-up choice is required." }, { status: 400 });
+  const language = typeof payload === "object" && payload !== null && "language" in payload && isLanguage(payload.language) ? payload.language : undefined;
+  if (typeof payload !== "object" || payload === null || (openAtLogin === undefined && figureLabel === undefined && language === undefined && !Object.keys(fields).some((name) => typeof (payload as Record<string, unknown>)[name] === "string"))) {
+    return NextResponse.json({ error: "An API key, update token, language or start-up choice is required." }, { status: 400 });
   }
   const settings = await readAppSettings();
   if (openAtLogin !== undefined) settings.openAtLogin = openAtLogin;
   if (figureLabel !== undefined) settings.figureLabel = figureLabel;
+  if (language !== undefined) settings.language = language;
   for (const [name, key] of Object.entries(fields)) {
     const value = (payload as Record<string, unknown>)[name];
     if (typeof value !== "string") continue;
