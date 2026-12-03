@@ -87,6 +87,11 @@ await Promise.all(
     cp(resolve(postgresSourceRoot, folder), resolve(postgresTargetRoot, folder), { recursive: true })
   )
 );
+// PostgreSQL needs the Visual C++ runtime, which not every Windows PC has installed.
+const vcRuntimeRoot = resolve(workspaceRoot, "apps", "desktop", "redist", "vc-runtime");
+for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"]) {
+  await cp(resolve(vcRuntimeRoot, dll), resolve(postgresTargetRoot, "bin", dll));
+}
 for (const license of ["server_license.txt", "commandlinetools_3rd_party_licenses.txt"]) {
   if (await exists(resolve(postgresSourceRoot, license))) {
     await cp(resolve(postgresSourceRoot, license), resolve(postgresTargetRoot, license));
