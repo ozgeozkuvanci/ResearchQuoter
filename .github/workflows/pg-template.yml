@@ -1,0 +1,45 @@
+name: PostgreSQL template cluster
+
+# Builds an empty PostgreSQL data directory with the same PostgreSQL the desktop app ships, on
+# Windows, so the app can copy it on first start instead of running initdb on the user's PC
+# (initdb needs a working CMD.EXE, which some PCs do not have).
+on:
+  push:
+    branches: ["claude/pg-template"]
+
+permissions:
+  contents: write
+
+jobs:
+  template:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Create the data directory
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path work | Out-Null
+          Set-Location work
+          npm pack @embedded-postgres/windows-x64@17.10.0-beta.17 --silent
+          tar -xzf (Get-ChildItem *.tgz).Name
+          & .\package\native\bin\initdb.exe -D template -U postgres -A trust --encoding=UTF8 --locale=C --no-instructions
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & .\package\native\bin\pg_ctl.exe start -D template -o "-p 55433 -h 127.0.0.1" -w
+          & .\package\native\bin\psql.exe -h 127.0.0.1 -p 55433 -U postgres -d postgres -c "select version()"
+          & .\package\native\bin\pg_ctl.exe stop -D template -m fast -w
+          Remove-Item template\postmaster.opts -ErrorAction SilentlyContinue
+          Remove-Item template\log -Recurse -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path ..\apps\desktop\redist\pg-template | Out-Null
+          tar -czf ..\apps\desktop\redist\pg-template\pg-template.tar.gz -C template .
+          Get-Item ..\apps\desktop\redist\pg-template\pg-template.tar.gz
+      - name: Save it to the branch
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/desktop/redist/pg-template/pg-template.tar.gz
+          git commit -m "Add PostgreSQL template data directory (built on Windows)"
+          git push
