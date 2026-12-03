@@ -34,49 +34,6 @@ jobs:
           New-Item -ItemType Directory -Force -Path ..\apps\desktop\redist\pg-template | Out-Null
           tar -czf ..\apps\desktop\redist\pg-template\pg-template.tar.gz -C template .
           Get-Item ..\apps\desktop\redist\pg-template\pg-template.tar.gz
-      - name: Check it with CMD.EXE turned off
-        shell: pwsh
-        run: |
-          Set-Location work
-          npm init -y | Out-Null
-          npm install pg@8 --no-audit --no-fund
-          if (-not (Test-Path node_modules\pg)) { Write-Host "pg missing"; exit 1 }
-          New-Item -Path "HKCU:\Software\Policies\Microsoft\Windows\System" -Force | Out-Null
-          Set-ItemProperty -Path "HKCU:\Software\Policies\Microsoft\Windows\System" -Name DisableCMD -Value 1 -Type DWord
-          # The bug: initdb fails.
-          & .\package\native\bin\initdb.exe -D broken -U postgres -A trust --encoding=UTF8 --locale=C 2>&1 | Select-Object -Last 3
-          Write-Host "initdb exit code with CMD off: $LASTEXITCODE"
-          # The fix: copy the template, start postgres.exe directly, connect, stop with pg_ctl.
-          New-Item -ItemType Directory -Force -Path copy | Out-Null
-          tar -xzf ..\apps\desktop\redist\pg-template\pg-template.tar.gz -C copy
-          @'
-          const { spawn, spawnSync } = require("node:child_process");
-          const pg = require("pg");
-          const bin = process.cwd() + "\\package\\native\\bin\\";
-          const server = spawn(bin + "postgres.exe", ["-D", "copy", "-p", "55434", "-h", "127.0.0.1"], { stdio: "inherit", windowsHide: true });
-          (async () => {
-            for (let i = 0; i < 120; i += 1) {
-              const client = new pg.Client({ host: "127.0.0.1", port: 55434, user: "postgres", database: "postgres" });
-              try {
-                await client.connect();
-                await client.query("CREATE DATABASE research_workspace");
-                console.log("CONNECTED", (await client.query("select version()")).rows[0].version);
-                await client.end();
-                const stop = spawnSync(bin + "pg_ctl.exe", ["stop", "-D", "copy", "-m", "fast", "-w"], { encoding: "utf8" });
-                console.log("pg_ctl stop", stop.status, stop.stdout, stop.stderr);
-                process.exit(stop.status === 0 ? 0 : 1);
-              } catch (e) {
-                await new Promise((r) => setTimeout(r, 250));
-              }
-            }
-            console.log("NEVER CONNECTED");
-            process.exit(1);
-          })();
-          '@ | Set-Content check.js
-          node check.js
-          $code = $LASTEXITCODE
-          Remove-ItemProperty -Path "HKCU:\Software\Policies\Microsoft\Windows\System" -Name DisableCMD
-          if ($code -ne 0) { exit 1 }
       - name: Save it to the branch
         shell: pwsh
         run: |
@@ -85,3 +42,61 @@ jobs:
           git add apps/desktop/redist/pg-template/pg-template.tar.gz
           git commit -m "Add PostgreSQL template data directory (built on Windows)"
           git push
+      - name: Check it with CMD.EXE turned off, as a normal (non-admin) user
+        shell: pwsh
+        run: |
+          Set-Location work
+          npm init -y | Out-Null
+          npm install pg@8 --no-audit --no-fund
+          Copy-Item (Get-Command node).Source .\node.exe
+          New-Item -ItemType Directory -Force -Path copy | Out-Null
+          tar -xzf ..\apps\desktop\redist\pg-template\pg-template.tar.gz -C copy
+          @'
+          const fs = require("node:fs");
+          const { spawn, spawnSync } = require("node:child_process");
+          const out = (line) => fs.appendFileSync("result.txt", line + "\n");
+          const pg = require("pg");
+          const bin = __dirname + "\\package\\native\\bin\\";
+          const initdb = spawnSync(bin + "initdb.exe", ["-D", __dirname + "\\broken", "-U", "postgres", "-A", "trust"], { encoding: "utf8" });
+          out("initdb with CMD off: exit " + initdb.status + " " + (initdb.stderr || "").trim().split("\n").slice(-1)[0]);
+          const log = fs.openSync(__dirname + "\\server.log", "a");
+          const server = spawn(bin + "postgres.exe", ["-D", __dirname + "\\copy", "-p", "55434", "-h", "127.0.0.1"], { stdio: ["ignore", log, log], windowsHide: true });
+          server.on("exit", (code) => out("postgres exited " + code));
+          (async () => {
+            for (let i = 0; i < 120; i += 1) {
+              const client = new pg.Client({ host: "127.0.0.1", port: 55434, user: "postgres", database: "postgres" });
+              try {
+                await client.connect();
+                await client.query("CREATE DATABASE research_workspace");
+                out("CONNECTED " + (await client.query("select version()")).rows[0].version);
+                await client.end();
+                const stop = spawnSync(bin + "pg_ctl.exe", ["stop", "-D", __dirname + "\\copy", "-m", "fast", "-w"], { encoding: "utf8" });
+                out("pg_ctl stop " + stop.status + " " + stop.stdout + stop.stderr);
+                out(stop.status === 0 ? "ALL GOOD" : "STOP FAILED");
+                process.exit(0);
+              } catch (e) {
+                await new Promise((r) => setTimeout(r, 250));
+              }
+            }
+            out("NEVER CONNECTED");
+            process.exit(1);
+          })();
+          '@ | Set-Content check.js
+          $here = (Get-Location).Path
+          $pw = "Rq-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "!a1"
+          net user rqtest $pw /add | Out-Null
+          icacls $here /grant "rqtest:(OI)(CI)F" /T /Q | Out-Null
+          New-Item -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Force | Out-Null
+          Set-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Name DisableCMD -Value 1 -Type DWord
+          $action = New-ScheduledTaskAction -Execute "$here\node.exe" -Argument "`"$here\check.js`"" -WorkingDirectory $here
+          Register-ScheduledTask -TaskName rqcheck -Action $action -User rqtest -Password $pw -RunLevel Limited | Out-Null
+          Start-ScheduledTask -TaskName rqcheck
+          for ($i = 0; $i -lt 90; $i++) {
+            Start-Sleep -Seconds 2
+            if ((Test-Path result.txt) -and ((Get-Content result.txt -Raw) -match "ALL GOOD|STOP FAILED|NEVER CONNECTED")) { break }
+          }
+          Remove-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Name DisableCMD
+          Write-Host "---- result.txt"; Get-Content result.txt -ErrorAction SilentlyContinue
+          Write-Host "---- server.log"; Get-Content server.log -ErrorAction SilentlyContinue | Select-Object -Last 15
+          Write-Host "---- task"; Get-ScheduledTaskInfo -TaskName rqcheck | Format-List LastTaskResult, LastRunTime
+          if (-not ((Get-Content result.txt -Raw) -match "ALL GOOD")) { exit 1 }
