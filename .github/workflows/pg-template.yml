@@ -55,6 +55,9 @@ jobs:
           const fs = require("node:fs");
           const { spawn, spawnSync } = require("node:child_process");
           const out = (line) => fs.appendFileSync("result.txt", line + "\n");
+          if (process.argv[2] === "warmup") { out("warmup"); process.exit(0); }
+          const cmd = spawnSync("C:\\Windows\\System32\\cmd.exe", ["/c", "echo CMD-WORKS"], { encoding: "utf8", input: "\n" });
+          out("cmd says: " + (cmd.stdout || "").trim().replace(/\s+/g, " "));
           const pg = require("pg");
           const bin = __dirname + "\\package\\native\\bin\\";
           const initdb = spawnSync(bin + "initdb.exe", ["-D", __dirname + "\\broken", "-U", "postgres", "-A", "trust"], { encoding: "utf8" });
@@ -89,23 +92,32 @@ jobs:
           # Lets the account run a scheduled task (log on as a batch job) without making it an admin.
           Add-LocalGroupMember -Group "Performance Log Users" -Member rqtest
           icacls $here /grant "rqtest:(OI)(CI)F" /T /Q | Out-Null
-          New-Item -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Force | Out-Null
-          Set-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Name DisableCMD -Value 1 -Type DWord
-          $action = New-ScheduledTaskAction -Execute "$here\node.exe" -Argument "`"$here\check.js`"" -WorkingDirectory $here
-          try {
-            Register-ScheduledTask -TaskName rqcheck -Action $action -User rqtest -Password $pw -RunLevel Limited -ErrorAction Stop | Out-Null
-            Start-ScheduledTask -TaskName rqcheck
-          } catch {
-            Write-Host "Scheduled task failed: $($_.Exception.Message); trying Start-Process"
-            $cred = New-Object System.Management.Automation.PSCredential("rqtest", (ConvertTo-SecureString $pw -AsPlainText -Force))
-            Start-Process -FilePath "$here\node.exe" -ArgumentList "`"$here\check.js`"" -WorkingDirectory $here -Credential $cred -WindowStyle Hidden
+          $action = New-ScheduledTaskAction -Execute "$here\node.exe" -Argument "`"$here\check.js`" warmup" -WorkingDirectory $here
+          Register-ScheduledTask -TaskName rqwarm -Action $action -User rqtest -Password $pw -RunLevel Limited -ErrorAction Stop | Out-Null
+          Start-ScheduledTask -TaskName rqwarm
+          for ($i = 0; $i -lt 30 -and -not (Test-Path result.txt); $i++) { Start-Sleep -Seconds 2 }
+          Remove-Item result.txt
+          $sid = (Get-LocalUser rqtest).SID.Value
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 2
+            reg load HKU\rqhive C:\Users\rqtest\NTUSER.DAT 2>$null
+            if ($LASTEXITCODE -eq 0) { $hive = "Registry::HKEY_USERS\rqhive"; break }
+            if (Test-Path "Registry::HKEY_USERS\$sid") { $hive = "Registry::HKEY_USERS\$sid"; break }
           }
+          Write-Host "hive: $hive"
+          New-Item -Path "$hive\Software\Policies\Microsoft\Windows\System" -Force | Out-Null
+          Set-ItemProperty -Path "$hive\Software\Policies\Microsoft\Windows\System" -Name DisableCMD -Value 1 -Type DWord
+          [gc]::Collect()
+          if ($hive -like "*rqhive") { reg unload HKU\rqhive }
+          $action = New-ScheduledTaskAction -Execute "$here\node.exe" -Argument "`"$here\check.js`"" -WorkingDirectory $here
+          Register-ScheduledTask -TaskName rqcheck -Action $action -User rqtest -Password $pw -RunLevel Limited -ErrorAction Stop | Out-Null
+          Start-ScheduledTask -TaskName rqcheck
           for ($i = 0; $i -lt 90; $i++) {
             Start-Sleep -Seconds 2
             if ((Test-Path result.txt) -and ((Get-Content result.txt -Raw) -match "ALL GOOD|STOP FAILED|NEVER CONNECTED")) { break }
           }
-          Remove-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Name DisableCMD
           Write-Host "---- result.txt"; Get-Content result.txt -ErrorAction SilentlyContinue
           Write-Host "---- server.log"; Get-Content server.log -ErrorAction SilentlyContinue | Select-Object -Last 15
           Write-Host "---- task"; Get-ScheduledTaskInfo -TaskName rqcheck -ErrorAction SilentlyContinue | Format-List LastTaskResult, LastRunTime
-          if (-not ((Get-Content result.txt -Raw) -match "ALL GOOD")) { exit 1 }
+          $r = Get-Content result.txt -Raw
+          if (-not ($r -match "ALL GOOD") -or ($r -match "CMD-WORKS") -or -not ($r -match "initdb with CMD off: exit 1")) { exit 1 }
