@@ -377,6 +377,8 @@ function secureWindowOptions(bounds = {}) {
   return {
     backgroundColor: "#ffffff",
     height: 900,
+    // The ❞ logo (build/icon.ico is the same picture for the .exe, shortcuts and installer).
+    icon: path.join(import.meta.dirname, "icon.png"),
     minHeight: 700,
     minWidth: 1000,
     show: true,

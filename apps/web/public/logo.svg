@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#f6efe3"/>
+      <stop offset="1" stop-color="#e2d2b3"/>
+    </linearGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="-40" y1="-60" x2="40" y2="170">
+      <stop offset="0" stop-color="#7a2433"/>
+      <stop offset="1" stop-color="#3b2417"/>
+    </linearGradient>
+    <g id="comma">
+      <circle cx="0" cy="0" r="58"/>
+      <path d="M 58 0 C 62 78, 20 136, -52 168 C -60 171, -66 160, -59 154 C -14 122, 6 86, 2 40 Z"/>
+    </g>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#paper)"/>
+  <rect x="16.5" y="16.5" width="479" height="479" rx="111.5" fill="none" stroke="#c9b48f" stroke-opacity="0.55" stroke-width="3"/>
+  <g fill="url(#ink)" transform="translate(16 -18)">
+    <use href="#comma" x="176" y="210"/>
+    <use href="#comma" x="324" y="210"/>
+  </g>
+</svg>

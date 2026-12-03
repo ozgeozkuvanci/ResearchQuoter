@@ -744,7 +744,7 @@ export function ProjectLauncher() {
   return (
     <div className="workspace" style={readerWidth > 0 ? { "--reader-width": `${readerWidth}px` } as React.CSSProperties : undefined}>
       <header className="topbar">
-        <strong className="brand"><span className="brand-mark" aria-hidden="true">❞</span>Research Workspace</strong>
+        <strong className="brand"><img className="brand-mark" src="/logo.svg" alt="" aria-hidden="true" />Research Workspace</strong>
         <ProjectFileMenu
           projectId={selectedProjectId}
           projectName={projects.find((project) => project.id === selectedProjectId)?.name ?? ""}

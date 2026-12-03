@@ -250,15 +250,10 @@ blockquote {
 }
 
 .brand-mark {
-  align-items: center;
-  background: var(--accent);
-  border-radius: 7px;
-  color: #fff;
-  display: inline-flex;
-  font-size: 0.95rem;
-  height: 1.6rem;
-  justify-content: center;
-  width: 1.6rem;
+  display: inline-block;
+  flex: none;
+  height: 1.75rem;
+  width: 1.75rem;
 }
 
 .spacer {

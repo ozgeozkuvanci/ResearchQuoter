@@ -24,7 +24,8 @@
       }
     ],
     "directories": {
-      "output": "../../dist/desktop"
+      "output": "../../dist/desktop",
+      "buildResources": "build"
     },
     "files": [
       "src/**/*",
@@ -65,14 +66,17 @@
           ]
         }
       ],
-      "artifactName": "Research-Workspace-Setup-${version}.${ext}"
+      "artifactName": "Research-Workspace-Setup-${version}.${ext}",
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Research Workspace"
+      "shortcutName": "Research Workspace",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
     }
   },
   "dependencies": {
