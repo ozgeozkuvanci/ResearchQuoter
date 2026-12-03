@@ -404,6 +404,13 @@ async function createMainWindow() {
   // magnify the whole window.
   mainWindow.webContents.setVisualZoomLevelLimits(1, 1).catch(() => undefined);
   rememberWindowState(mainWindow);
+  // F11 (full screen) came from the stock menu bar, which the app no longer shows.
+  mainWindow.webContents.on("before-input-event", (event, input) => {
+    if (input.type === "keyDown" && input.key === "F11") {
+      event.preventDefault();
+      mainWindow.setFullScreen(!mainWindow.isFullScreen());
+    }
+  });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (isApplicationUrl(url)) {
