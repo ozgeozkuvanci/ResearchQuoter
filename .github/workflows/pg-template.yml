@@ -38,7 +38,9 @@ jobs:
         shell: pwsh
         run: |
           Set-Location work
-          npm install pg@8 --silent --no-audit --no-fund
+          npm init -y | Out-Null
+          npm install pg@8 --no-audit --no-fund
+          if (-not (Test-Path node_modules\pg)) { Write-Host "pg missing"; exit 1 }
           New-Item -Path "HKCU:\Software\Policies\Microsoft\Windows\System" -Force | Out-Null
           Set-ItemProperty -Path "HKCU:\Software\Policies\Microsoft\Windows\System" -Name DisableCMD -Value 1 -Type DWord
           # The bug: initdb fails.
