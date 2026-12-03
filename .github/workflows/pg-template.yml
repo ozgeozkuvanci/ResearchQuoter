@@ -84,9 +84,10 @@ jobs:
           '@ | Set-Content check.js
           $here = (Get-Location).Path
           $pw = "Rq-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "!a1"
-          net user rqtest $pw /add | Out-Null
+          New-LocalUser -Name rqtest -Password (ConvertTo-SecureString $pw -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+          Get-LocalGroupMember Administrators | Format-Table Name
           # Lets the account run a scheduled task (log on as a batch job) without making it an admin.
-          net localgroup "Performance Log Users" rqtest /add | Out-Null
+          Add-LocalGroupMember -Group "Performance Log Users" -Member rqtest
           icacls $here /grant "rqtest:(OI)(CI)F" /T /Q | Out-Null
           New-Item -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Force | Out-Null
           Set-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Name DisableCMD -Value 1 -Type DWord
