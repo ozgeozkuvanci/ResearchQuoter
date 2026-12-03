@@ -6,12 +6,15 @@ import { createDatabaseClient, PrismaTransactionRunner } from "@research/db";
 import { NextResponse } from "next/server";
 
 import { getDevelopmentProjectContext, listDevelopmentProjects } from "../../../lib/development-context";
+import { addSampleProjectOnFirstStart } from "../../../lib/sample-project";
 
 export const runtime = "nodejs";
 
 export async function GET(): Promise<NextResponse> {
   try {
-    return NextResponse.json(await listDevelopmentProjects());
+    const projects = await listDevelopmentProjects();
+    if (await addSampleProjectOnFirstStart(projects.length)) return NextResponse.json(await listDevelopmentProjects());
+    return NextResponse.json(projects);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Project listing failed.";
     return NextResponse.json({ error: message }, { status: 500 });

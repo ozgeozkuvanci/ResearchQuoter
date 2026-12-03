@@ -309,6 +309,7 @@ async function startPackagedServer() {
       NODE_ENV: "production",
       PORT: String(port),
       RESEARCH_DESKTOP: "1",
+      RESEARCH_SAMPLE_PROJECT: path.join(process.resourcesPath, "sample", "sample-project.rwproje"),
       RESEARCH_SETTINGS_FILE: path.join(userDataRoot, "settings.json"),
       RESEARCH_UPDATE_STATUS_FILE: path.join(userDataRoot, "update-status.json")
     },

@@ -48,6 +48,10 @@
         "to": "seed"
       },
       {
+        "from": "sample",
+        "to": "sample"
+      },
+      {
         "from": "vendor/pg-template",
         "to": "pg-template"
       }

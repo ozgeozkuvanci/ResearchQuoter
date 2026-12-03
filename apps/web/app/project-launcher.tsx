@@ -800,7 +800,7 @@ export function ProjectLauncher() {
             <li key={source.id} className={source.id === selectedSourceId ? "active" : ""}>
               <button type="button" onClick={() => { setSelectedSourceId(source.id); setOpenedEvidence(null); }}>
                 {source.title}
-                <span className="muted">{[source.author, source.captures.length > 0 ? t("{n} alıntı", { n: source.captures.length }) : undefined, source.notes.length > 0 ? t("{n} not", { n: source.notes.length }) : undefined].filter(Boolean).join(" · ")}</span>
+                <span className="muted">{[source.author, source.captures.length > 0 ? t(source.captures.length === 1 ? "1 alıntı" : "{n} alıntı", { n: source.captures.length }) : undefined, source.notes.length > 0 ? t(source.notes.length === 1 ? "1 not" : "{n} not", { n: source.notes.length }) : undefined].filter(Boolean).join(" · ")}</span>
               </button>
             </li>
           ))}
@@ -1446,7 +1446,7 @@ function SettingsDialog({ hasApiKey, figureLabel, onFigureLabel, onClose, onSave
           <button className="delete-button" type="button" title={t("Kapat")} onClick={onClose}>×</button>
         </div>
         <div className="settings-section">
-          <h3>{t("Dil")} · Language</h3>
+          <h3>{currentLanguage() === "tr" ? "Dil · Language" : "Language · Dil"}</h3>
           <label htmlFor="app-language">{t("Programın dili")}</label>
           <select id="app-language" value={currentLanguage()} onChange={(event) => {
             void put({ language: event.target.value }).then((payload) => { if (payload !== null) window.location.reload(); });

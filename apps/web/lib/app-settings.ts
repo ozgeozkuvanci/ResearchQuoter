@@ -16,6 +16,8 @@ export interface AppSettings {
   figureLabel?: string;
   // The program's language ("en" or "tr"). Missing means English.
   language?: string;
+  // Set once the first-start sample project has been offered (see sample-project.ts).
+  sampleProjectOffered?: boolean;
 }
 
 function settingsPath(): string {
