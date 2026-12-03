@@ -209,7 +209,7 @@ const english: Record<string, string> = {
   "Proje dosyası yazınızı, PDF'leri, alıntıları, notları ve resimleri birlikte saklar. Başka bilgisayarda “Proje dosyası aç” ile açabilirsiniz.": "A project file keeps your writing, PDFs, quotes, notes and pictures together. Open it on another computer with “Open project file”.",
   "Proje": "Project",
   "Proje bulunamadı.": "Project not found.",
-  "Bu dosya bir Research Workspace proje dosyası değil.": "This file is not a Research Workspace project file.",
+  "Bu dosya bir Cite & Write proje dosyası değil.": "This file is not a Cite & Write project file.",
   "Bu proje dosyası programın daha yeni bir sürümüyle kaydedilmiş. Önce programı güncelleyin.": "This project file was saved by a newer version of the program. Update the program first.",
   "Proje dosyasında bir PDF eksik: {name}": "A PDF is missing from the project file: {name}",
   "Proje dosyasındaki bir PDF bozuk: {name}": "A PDF in the project file is damaged: {name}",

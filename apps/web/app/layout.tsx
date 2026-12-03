@@ -10,7 +10,7 @@ import "./styles.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Research Workspace",
+  title: "Cite & Write",
   description: "A provenance-first academic research and writing workspace."
 };
 

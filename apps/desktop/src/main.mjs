@@ -17,6 +17,8 @@ let managedDatabaseControl;
 let managedDatabaseStarted = false;
 let desktopBootstrapLog;
 
+// The internal name stays "Research Workspace": it names the data folder (%APPDATA%\\Research Workspace)
+// that existing installs keep using. The name people see is "Cite & Write".
 app.setName("Research Workspace");
 if (process.env.RESEARCH_DESKTOP_USER_DATA !== undefined) {
   app.setPath("userData", process.env.RESEARCH_DESKTOP_USER_DATA);
@@ -382,7 +384,7 @@ function secureWindowOptions(bounds = {}) {
     minHeight: 700,
     minWidth: 1000,
     show: true,
-    title: "Research Workspace",
+    title: "Cite & Write",
     width: 1440,
     ...bounds,
     webPreferences: {
@@ -468,7 +470,7 @@ app.whenReady().then(async () => {
     const logRoot = path.join(app.getPath("userData"), "logs");
     await mkdir(logRoot, { recursive: true });
     await appendFile(path.join(logRoot, "desktop-error.log"), `${new Date().toISOString()} ${message}\n`, "utf8");
-    dialog.showErrorBox("Research Workspace could not start", message);
+    dialog.showErrorBox("Cite & Write could not start", message);
     app.quit();
   }
 });

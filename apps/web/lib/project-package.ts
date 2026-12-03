@@ -149,11 +149,11 @@ export async function importProjectPackage(bytes: Uint8Array): Promise<{ project
   const zip = await JSZip.loadAsync(bytes).catch(() => null);
   const manifestFile = zip?.file("proje.json");
   if (zip === null || zip === undefined || manifestFile === null || manifestFile === undefined) {
-    throw new Error(t("Bu dosya bir Research Workspace proje dosyası değil."));
+    throw new Error(t("Bu dosya bir Cite & Write proje dosyası değil."));
   }
   const manifest = JSON.parse(await manifestFile.async("string")) as Partial<PackageManifest>;
   if (manifest.format !== packageFormat || typeof manifest.version !== "number" || manifest.data === undefined) {
-    throw new Error(t("Bu dosya bir Research Workspace proje dosyası değil."));
+    throw new Error(t("Bu dosya bir Cite & Write proje dosyası değil."));
   }
   if (manifest.version > packageVersion) {
     throw new Error(t("Bu proje dosyası programın daha yeni bir sürümüyle kaydedilmiş. Önce programı güncelleyin."));

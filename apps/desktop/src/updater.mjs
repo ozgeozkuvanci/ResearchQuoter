@@ -76,7 +76,7 @@ export function startAutomaticUpdates(getWindow, settingsFile, updateStatusFile,
       defaultId: 0,
       cancelId: 1,
       title: tr() ? "Güncelleme hazır" : "Update ready",
-      message: tr() ? `Research Workspace ${info.version} indirildi.` : `Research Workspace ${info.version} has been downloaded.`,
+      message: tr() ? `Cite & Write ${info.version} indirildi.` : `Cite & Write ${info.version} has been downloaded.`,
       detail: tr()
         ? "Yeniden başlattığınızda yeni sürüm kurulur. \"Sonra\" derseniz program kapanırken kurulur. Projeleriniz ve PDF'leriniz olduğu gibi kalır."
         : "The new version installs when you restart. If you choose \"Later\", it installs when the program closes. Your projects and PDFs stay as they are."

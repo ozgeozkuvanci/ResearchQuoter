@@ -677,7 +677,7 @@ export function ProjectLauncher() {
   if (projectsLoaded && projects.length === 0) {
     return (
       <section className="welcome">
-        <h1>Research Workspace</h1>
+        <h1>Cite &amp; Write</h1>
         <p>{t("Başlamak için bir proje oluşturun. Her projenin kendi bölümleri, PDF kaynakları ve kaynakçası olur.")}</p>
         <form className="inline-form" onSubmit={createProject}>
           <input aria-label={t("Proje adı")} placeholder={t("Proje adı (ör. Tez)")} value={newProjectName} onChange={(event) => setNewProjectName(event.target.value)} maxLength={160} required />
@@ -744,7 +744,7 @@ export function ProjectLauncher() {
   return (
     <div className="workspace" style={readerWidth > 0 ? { "--reader-width": `${readerWidth}px` } as React.CSSProperties : undefined}>
       <header className="topbar">
-        <strong className="brand"><img className="brand-mark" src="/logo.svg" alt="" aria-hidden="true" />Research Workspace</strong>
+        <strong className="brand"><img className="brand-mark" src="/logo.svg" alt="" aria-hidden="true" />Cite &amp; Write</strong>
         <ProjectFileMenu
           projectId={selectedProjectId}
           projectName={projects.find((project) => project.id === selectedProjectId)?.name ?? ""}

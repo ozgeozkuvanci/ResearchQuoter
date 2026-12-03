@@ -2,7 +2,7 @@
   "name": "@research/desktop",
   "version": "0.3.16",
   "private": true,
-  "description": "Windows desktop shell for Research Workspace",
+  "description": "Cite & Write: Windows desktop app",
   "type": "module",
   "main": "src/main.mjs",
   "scripts": {
@@ -74,7 +74,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Research Workspace",
+      "shortcutName": "Cite & Write",
+      "uninstallDisplayName": "Cite & Write",
+      "include": "build/installer.nsh",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico"
     }
