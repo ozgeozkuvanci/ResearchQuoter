@@ -46,6 +46,10 @@
       {
         "from": "vendor/seed",
         "to": "seed"
+      },
+      {
+        "from": "vendor/pg-template",
+        "to": "pg-template"
       }
     ],
     "win": {
