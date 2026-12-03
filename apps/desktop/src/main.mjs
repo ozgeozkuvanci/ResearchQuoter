@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import path from "node:path";
 
-import { app, BrowserWindow, dialog, nativeTheme, screen, session, shell } from "electron";
+import { app, BrowserWindow, dialog, Menu, nativeTheme, screen, session, shell } from "electron";
 
 import { startAutomaticUpdates } from "./updater.mjs";
 
@@ -437,6 +437,9 @@ app.on("second-instance", () => {
 app.whenReady().then(async () => {
   // The interface is designed light only; a dark Windows theme would otherwise recolour form fields.
   nativeTheme.themeSource = "light";
+  // Electron's stock File/Edit/View bar offers nothing the app needs (saving and opening live in the
+  // app's own Dosya menu). On Windows copy, paste and undo keep working without it.
+  Menu.setApplicationMenu(null);
   app.setAppUserModelId("com.researchworkspace.desktop");
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
   const settingsFile = path.join(app.getPath("userData"), "settings.json");
