@@ -1,4 +1,4 @@
-import { access, cp, lstat, mkdir, readdir, realpath, rm } from "node:fs/promises";
+import { access, cp, lstat, mkdir, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 
@@ -87,6 +87,22 @@ await Promise.all(
     cp(resolve(postgresSourceRoot, folder), resolve(postgresTargetRoot, folder), { recursive: true })
   )
 );
+// An empty database made on Windows with these PostgreSQL programs (see
+// .github/workflows/pg-template.yml), copied on first start instead of running initdb.
+// The installer leaves out empty folders, which PostgreSQL needs, so their names go in folders.json
+// and the app recreates them after copying.
+const templateRoot = resolve(desktopVendorRoot, "pg-template");
+const templateTarball = resolve(workspaceRoot, "apps", "desktop", "redist", "pg-template", "pg-template.tar.gz");
+await rm(templateRoot, { recursive: true, force: true });
+await mkdir(resolve(templateRoot, "data"), { recursive: true });
+execFileSync("tar", ["-xzf", templateTarball, "-C", resolve(templateRoot, "data")]);
+const templateFolders = execFileSync("tar", ["-tzf", templateTarball], { encoding: "utf8" })
+  .split("\n")
+  .filter((entry) => entry.endsWith("/") && entry !== "./")
+  .map((entry) => entry.replace(/^\.\//, "").replace(/\/$/, ""));
+await writeFile(resolve(templateRoot, "folders.json"), JSON.stringify(templateFolders));
+// Stand-in for CMD.EXE that the app gives postgres.exe (see apps/desktop/redist/run-command).
+await cp(resolve(workspaceRoot, "apps", "desktop", "redist", "run-command", "run-command.exe"), resolve(postgresTargetRoot, "bin", "run-command.exe"));
 // PostgreSQL needs the Visual C++ runtime, which not every Windows PC has installed.
 const vcRuntimeRoot = resolve(workspaceRoot, "apps", "desktop", "redist", "vc-runtime");
 for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"]) {

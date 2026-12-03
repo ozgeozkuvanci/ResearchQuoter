@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, createWriteStream, readFileSync, watchFile, writeFileSync } from "node:fs";
-import { access, appendFile, cp, mkdir, readdir, readFile } from "node:fs/promises";
+import { appendFileSync, closeSync, createWriteStream, openSync, readFileSync, watchFile, writeFileSync } from "node:fs";
+import { access, appendFile, cp, mkdir, readdir, readFile, rename } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import path from "node:path";
@@ -182,6 +182,9 @@ async function ensureManagedDatabase(userDataRoot, logRoot) {
   const postgresBin = path.join(process.resourcesPath, "postgresql", "bin");
   const initDb = path.join(postgresBin, "initdb.exe");
   const pgCtl = path.join(postgresBin, "pg_ctl.exe");
+  const postgresExe = path.join(postgresBin, "postgres.exe");
+  const templateRoot = path.join(process.resourcesPath, "pg-template");
+  const templateCluster = path.join(templateRoot, "data");
   const psql = path.join(postgresBin, "psql.exe");
   const clusterRoot = path.join(userDataRoot, "postgres-data");
   const databaseLog = path.join(logRoot, "postgres.log");
@@ -190,23 +193,45 @@ async function ensureManagedDatabase(userDataRoot, logRoot) {
   const isInitialized = await pathExists(path.join(clusterRoot, "PG_VERSION"));
 
   if (!isInitialized) {
-    await mkdir(clusterRoot, { recursive: true });
-    runDatabaseCommand(
-      initDb,
-      ["-D", clusterRoot, "-U", "postgres", "-A", "trust", "--encoding=UTF8", "--locale=C"],
-      "The local database could not be initialized"
-    );
+    // A folder left behind by a failed first start is set aside, never deleted.
+    if (await pathExists(clusterRoot) && (await readdir(clusterRoot)).length > 0) {
+      await rename(clusterRoot, `${clusterRoot}-unused-${Date.now()}`);
+    }
+    if (await pathExists(path.join(templateCluster, "PG_VERSION"))) {
+      // An empty database made with these same PostgreSQL programs when the app was built.
+      // initdb is avoided because it runs its helper programs through CMD.EXE, which fails on PCs
+      // where CMD prints extra text at startup (an AutoRun setting) or is turned off.
+      await cp(templateCluster, clusterRoot, { recursive: true });
+      // The installer drops empty folders; PostgreSQL needs them.
+      const folders = JSON.parse(await readFile(path.join(templateRoot, "folders.json"), "utf8"));
+      for (const folder of folders) await mkdir(path.join(clusterRoot, folder), { recursive: true });
+    } else {
+      await mkdir(clusterRoot, { recursive: true });
+      runDatabaseCommand(
+        initDb,
+        ["-D", clusterRoot, "-U", "postgres", "-A", "trust", "--encoding=UTF8", "--locale=C"],
+        "The local database could not be initialized"
+      );
+    }
   }
 
   const status = runDatabaseCommand(pgCtl, ["status", "-D", clusterRoot], "Database status failed", true);
   if (status.status !== 0) {
-    runDatabaseCommand(
-      pgCtl,
-      ["start", "-D", clusterRoot, "-l", databaseLog, "-o", `-p ${databasePort} -h 127.0.0.1`, "-w"],
-      "The local database could not be started",
-      false,
-      true
-    );
+    // postgres.exe is started directly: pg_ctl starts it through CMD.EXE, which can be turned off
+    // by an administrator. pg_ctl (the way earlier versions started it) remains the fallback, also
+    // for an app run as administrator, which PostgreSQL refuses but pg_ctl handles.
+    try {
+      await startPostgresDirectly(postgresExe, clusterRoot, databasePort, databaseLog);
+    } catch (error) {
+      const started = runDatabaseCommand(
+        pgCtl,
+        ["start", "-D", clusterRoot, "-l", databaseLog, "-p", postgresExe, "-o", `-p ${databasePort} -h 127.0.0.1`, "-w", "-t", "30"],
+        "The local database could not be started",
+        true,
+        true
+      );
+      if (started.status !== 0) throw error;
+    }
   }
   managedDatabaseStarted = true;
 
@@ -215,6 +240,49 @@ async function ensureManagedDatabase(userDataRoot, logRoot) {
   managedDatabaseRoot = clusterRoot;
   managedDatabaseControl = pgCtl;
   return `postgresql://postgres@127.0.0.1:${databasePort}/research_workspace?schema=public`;
+}
+
+// Runs postgres.exe itself and waits until it accepts connections. pg_ctl stop still stops it
+// (stopping does not go through CMD.EXE).
+async function startPostgresDirectly(postgresExe, clusterRoot, databasePort, databaseLog) {
+  const log = openSync(databaseLog, "a");
+  // At startup postgres.exe runs `postgres -V` through %COMSPEC% (normally CMD.EXE); run-command.exe
+  // runs it directly, so PostgreSQL also starts where CMD.EXE is turned off.
+  const runCommand = path.join(path.dirname(postgresExe), "run-command.exe");
+  const env = { ...process.env };
+  if (await pathExists(runCommand)) {
+    for (const name of Object.keys(env)) if (name.toUpperCase() === "COMSPEC") delete env[name];
+    env.COMSPEC = runCommand;
+  }
+  const server = spawn(postgresExe, ["-D", clusterRoot, "-p", String(databasePort), "-h", "127.0.0.1"], {
+    stdio: ["ignore", log, log],
+    windowsHide: true,
+    env
+  });
+  closeSync(log);
+  let exited = false;
+  server.once("exit", () => { exited = true; });
+  server.once("error", () => { exited = true; });
+  const webModules = createRequire(path.join(process.resourcesPath, "web", "apps", "web", "package.json"));
+  const pg = webModules("pg");
+  for (let attempt = 0; attempt < 120 && !exited; attempt += 1) {
+    const client = new pg.Client({ host: "127.0.0.1", port: databasePort, user: "postgres", database: "postgres" });
+    try {
+      await client.connect();
+      await client.end();
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+  if (!exited) server.kill();
+  let details = "";
+  try {
+    details = readFileSync(databaseLog, "utf8").trim().split("\n").slice(-5).join("\n");
+  } catch {
+    // No log to show.
+  }
+  throw new Error(`The local database could not be started${details ? `: ${details}` : "."}`);
 }
 
 async function startPackagedServer() {
