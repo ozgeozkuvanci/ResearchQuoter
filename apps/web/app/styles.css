@@ -1,8 +1,33 @@
+/* Research Workspace: a white, quiet interface. Class names avoid .sidebar and .dialog, which
+   pdf.js's viewer stylesheet also styles (with dark-mode colours).
+   One accent colour (blue) for actions and links; yellow is reserved for quotes and their PDF
+   highlights. */
+
 :root {
   color-scheme: light;
-  font-family: Arial, Helvetica, sans-serif;
-  background: #f7f7f5;
-  color: #1d1d1b;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  font-size: 15px;
+  background: var(--app-bg, #ffffff);
+  color: var(--text);
+  --text: #1f2328;
+  --muted: #6b7280;
+  --border: #e6e8eb;
+  --border-strong: #d0d5dc;
+  --surface: #ffffff;
+  --surface-soft: #f7f8fa;
+  --surface-hover: #f0f2f5;
+  --accent: #2f6fdf;
+  --accent-hover: #255ec4;
+  --accent-soft: #eaf1fd;
+  --quote: #f5c518;
+  --quote-soft: #fff8db;
+  --quote-text: #6b5208;
+  --danger: #b42318;
+  --success: #1a7f45;
+  --radius: 8px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --shadow-lg: 0 12px 32px rgb(16 24 40 / 14%);
+  --reader-width: 46vw;
 }
 
 * {
@@ -10,224 +35,1778 @@
 }
 
 body {
+  background: var(--app-bg, #ffffff);
+  color: var(--text);
   margin: 0;
-}
-
-main {
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 6rem 1.5rem;
-}
-
-.eyebrow {
-  color: #685c35;
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-h1 {
-  margin: 0 0 1rem;
-  font-size: clamp(2rem, 8vw, 4rem);
 }
 
 p {
   line-height: 1.6;
 }
 
-.project-launcher {
-  display: grid;
-  gap: 1rem;
-}
-
-.source-intake {
-  border-top: 1px solid #d7d2c7;
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-}
-
-.source-library {
-  border-top: 1px solid #d7d2c7;
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-}
-
-.project-selector {
-  border-top: 1px solid #d7d2c7;
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-}
-
-.document-editor {
-  border-top: 1px solid #d7d2c7;
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-}
-
-textarea {
-  border: 1px solid #9c978c;
-  border-radius: 0.4rem;
-  font: inherit;
-  line-height: 1.6;
-  padding: 0.8rem;
-  resize: vertical;
-  width: min(100%, 50rem);
-}
-
-.document-writing-area {
-  background: #fff;
-  border: 1px solid #9c978c;
-  border-radius: 0.4rem;
-  line-height: 1.6;
-  max-height: 34rem;
-  min-height: 22rem;
-  overflow-y: auto;
-  padding: 0.8rem;
-  width: min(100%, 50rem);
-}
-
-.document-writing-area[contenteditable="false"] {
-  background: #f1f0ec;
-  color: #77736a;
-}
-
-.document-writing-area p {
-  margin: 0 0 1rem;
-}
-
 h2 {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   margin: 0;
+  text-transform: uppercase;
 }
 
-form {
-  display: grid;
-  gap: 0.65rem;
-  max-width: 28rem;
+h3 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
 }
 
 input,
 select,
 textarea,
 button {
-  border: 1px solid #9c978c;
-  border-radius: 0.4rem;
   font: inherit;
-  padding: 0.7rem 0.8rem;
 }
 
-button {
-  width: fit-content;
-  border-color: #2f3a2c;
-  background: #2f3a2c;
-  color: #fff;
-  cursor: pointer;
+input,
+select,
+textarea {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  padding: 0.45rem 0.65rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-button:disabled {
-  cursor: wait;
-  opacity: 0.7;
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
 }
 
-.success {
-  color: #21603a;
-}
-
-.error {
-  color: #8a2222;
-}
-
-.source-meta {
-  color: #605d57;
-  font-size: 0.9rem;
-}
-
-.export-links a {
-  color: #244d71;
-  margin-right: 0.55rem;
-}
-
-.pdf-controls {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin: 0.8rem 0;
-}
-
-.pdf-controls input {
-  width: 5rem;
-}
-
-.pdf-controls a {
-  color: #244d71;
-}
-
-.pdf-viewer {
-  background: #fff;
-  border: 1px solid #9c978c;
-  border-radius: 0.4rem;
-  height: min(70vh, 52rem);
+textarea {
+  line-height: 1.5;
+  resize: vertical;
   width: 100%;
 }
 
-.quote-capture,
-.capture-list,
-.evidence-links,
-.bibliography {
-  border-top: 1px solid #e1ddd3;
-  margin-top: 1rem;
-  padding-top: 1rem;
+button {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--on-accent, #fff);
+  cursor: pointer;
+  font-weight: 500;
+  padding: 0.45rem 0.9rem;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
-.capture-list article {
-  background: #fffdf3;
-  border-left: 4px solid #d0ad33;
-  margin: 0.75rem 0;
-  padding: 0.75rem 1rem;
+button:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
-.capture-list article button {
-  margin: 0.25rem 0.35rem 0.25rem 0;
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+a {
+  color: var(--accent);
+}
+
+blockquote {
+  background: var(--quote-soft);
+  border-left: 3px solid var(--quote);
+  border-radius: 0 6px 6px 0;
+  line-height: 1.55;
+  margin: 0;
+  max-height: 12rem;
+  overflow-y: auto;
+  padding: 0.6rem 0.9rem;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.success {
+  color: var(--success);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.secondary-button,
+.ghost-button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
 }
 
 .secondary-button {
-  background: transparent;
-  border-color: #2f3a2c;
-  color: #2f3a2c;
+  border-color: var(--border-strong);
 }
 
-.paraphrase-form {
-  margin-top: 0.8rem;
+.secondary-button:hover,
+.ghost-button:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
 }
 
 .link-button {
-  background: transparent;
-  border-color: #244d71;
-  color: #244d71;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 400;
   margin: 0.2rem 0.35rem 0.2rem 0;
-}
-
-.inline-evidence-token {
-  background: #e5f0fa;
-  border: 0;
-  color: #173f63;
-  border-bottom: 2px solid #5a87b0;
-  border-radius: 0.2rem;
-  cursor: pointer;
-  font: inherit;
-  padding: 0.1rem 0.2rem;
+  padding: 0.35rem 0.7rem;
   text-align: left;
 }
 
-.inline-evidence-token:hover,
-.inline-evidence-token:focus-visible {
-  background: #cfe4f5;
-  outline: 3px solid #e1b634;
-  outline-offset: 2px;
+.link-button:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.icon-button,
+.delete-button {
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 0.25rem 0.45rem;
+}
+
+.icon-button:hover,
+.delete-button:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.inline-form {
+  align-items: center;
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* Welcome screen */
+
+.welcome {
+  margin: 0 auto;
+  max-width: 34rem;
+  padding: 7rem 1.5rem;
+}
+
+.welcome h1 {
+  font-size: 1.8rem;
+  font-weight: 650;
+  margin: 0 0 0.5rem;
+}
+
+/* Workspace: sections and sources | writing | PDF reader */
+
+.workspace {
+  display: grid;
+  grid-template-areas:
+    "topbar topbar topbar topbar"
+    "sidebar editor splitter reader";
+  grid-template-columns: 15.5rem minmax(24rem, 1fr) 6px var(--reader-width);
+  grid-template-rows: auto 1fr;
+  height: 100vh;
+}
+
+.topbar {
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  grid-area: topbar;
+  padding: 0.55rem 1rem;
+}
+
+.topbar select {
+  font-weight: 500;
+  max-width: 18rem;
+}
+
+.brand {
+  align-items: center;
+  display: flex;
+  font-size: 0.95rem;
+  font-weight: 650;
+  gap: 0.5rem;
+  margin-right: 0.75rem;
+}
+
+.brand-mark {
+  align-items: center;
+  background: var(--accent);
+  border-radius: 7px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 0.95rem;
+  height: 1.6rem;
+  justify-content: center;
+  width: 1.6rem;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.export-links {
+  align-items: center;
+  display: flex;
+  gap: 0.35rem;
+  margin-right: 0.25rem;
+}
+
+.pill-link {
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 0.85rem;
+  padding: 0.25rem 0.75rem;
+  text-decoration: none;
+}
+
+.pill-link:hover {
+  background: var(--surface-hover);
+}
+
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  left: 50%;
+  margin: 0;
+  max-width: 32rem;
+  padding: 0.65rem 1rem;
+  position: fixed;
+  top: 4.2rem;
+  transform: translateX(-50%);
+  z-index: 30;
+}
+
+.app-sidebar {
+  background: var(--surface-soft);
+  border-right: 1px solid var(--border);
+  grid-area: sidebar;
+  overflow-y: auto;
+  padding: 1rem 0.7rem;
+}
+
+.sidebar-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin: 0.2rem 0.4rem 0.4rem;
+}
+
+.sidebar-heading + ul,
+.source-form + ul {
+  margin-bottom: 1.4rem;
+}
+
+.section-list,
+.source-list {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.section-list li,
+.source-list li {
+  align-items: center;
+  border-radius: var(--radius);
+  display: flex;
+}
+
+.section-list li > button:first-child,
+.source-list li > button {
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  flex: 1;
+  font-weight: 400;
+  overflow: hidden;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.source-list li > button {
+  line-height: 1.35;
+}
+
+.source-list li > button .muted {
+  display: block;
+  font-size: 0.75rem;
+  margin-top: 0.1rem;
+}
+
+.section-list li:hover,
+.source-list li:hover {
+  background: var(--surface-hover);
+}
+
+.section-list li.active,
+.source-list li.active {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.section-list li.active > button:first-child,
+.source-list li.active > button {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.section-list .delete-button {
+  visibility: hidden;
+}
+
+.section-list li:hover .delete-button {
+  visibility: visible;
+}
+
+.source-list li.muted {
+  padding: 0.4rem 0.6rem;
+}
+
+.source-form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: grid;
+  gap: 0.45rem;
+  margin: 0 0.2rem 0.9rem;
+  padding: 0.7rem;
+}
+
+.source-form input {
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.source-form p {
+  margin: 0;
+}
+
+.editor-column {
+  background: var(--surface);
+  grid-area: editor;
+  overflow-y: auto;
+  padding: 2rem 2rem 4rem;
+}
+
+/* The text zoom (--editor-zoom) scales the writing area's type and width together, like a page
+   zoom, while the rest of the window keeps its size. */
+.editor-page {
+  margin: 0 auto;
+  max-width: calc(48rem * var(--editor-zoom, 1));
+}
+
+.section-title {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--text);
+  font-size: calc(1.85rem * var(--editor-zoom, 1));
+  font-weight: 650;
+  padding: 0.1rem 0;
+  width: 100%;
+}
+
+.section-title:focus {
+  box-shadow: none;
+}
+
+.save-state {
+  margin: 0.15rem 0 1.2rem;
+}
+
+.document-writing-area {
+  background: var(--surface);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: Georgia, "Cambria", "Times New Roman", serif;
+  font-size: calc(1.1rem * var(--editor-zoom, 1));
+  line-height: 1.8;
+  min-height: 60vh;
+  padding: 0.25rem 0;
+}
+
+.document-writing-area:focus {
+  outline: none;
+}
+
+.document-writing-area:empty::before {
+  color: #9aa1ab;
+  content: attr(data-placeholder);
+}
+
+.document-writing-area p {
+  margin: 0 0 1.1rem;
+}
+
+.evidence-marker {
+  background: var(--quote-soft);
+  border: 1px solid #e8c547;
+  border-radius: 999px;
+  color: var(--quote-text);
+  cursor: pointer;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: calc(0.7rem * var(--editor-zoom, 1));
+  font-weight: 600;
+  margin: 0 0.2rem;
+  padding: 0.05rem 0.45rem;
+  user-select: none;
+  vertical-align: 0.2em;
+  white-space: nowrap;
+}
+
+.evidence-marker.paraphrase {
+  background: var(--accent-soft);
+  border-color: #9dbcf2;
+  color: #1d4ea8;
+}
+
+.evidence-marker:hover {
+  box-shadow: 0 0 0 3px rgb(245 197 24 / 30%);
+}
+
+.evidence-marker.paraphrase:hover {
+  box-shadow: 0 0 0 3px rgb(47 111 223 / 20%);
+}
+
+.evidence-links,
+.bibliography {
+  border-top: 1px solid var(--border);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+}
+
+.bibliography summary {
+  cursor: pointer;
+  font-weight: 600;
 }
 
 .bibliography p {
+  font-size: 0.95rem;
   margin-left: 1.5rem;
   text-indent: -1.5rem;
+}
+
+.pane-splitter {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  cursor: col-resize;
+  grid-area: splitter;
+  position: relative;
+}
+
+.pane-splitter::after {
+  background: var(--border-strong);
+  border-radius: 2px;
+  content: "";
+  height: 2.5rem;
+  left: 1px;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+}
+
+.pane-splitter:hover::after {
+  background: var(--accent);
+}
+
+.reader-column {
+  background: var(--surface-soft);
+  display: flex;
+  flex-direction: column;
+  grid-area: reader;
+  min-height: 0;
+  min-width: 0;
+}
+
+.reader-empty {
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.evidence-card {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 1rem 0.9rem;
+  position: relative;
+}
+
+.evidence-card .delete-button {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.5rem;
+}
+
+.evidence-card p {
+  margin: 0.3rem 0;
+}
+
+.pdf-reader {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.pdf-toolbar {
+  background: var(--surface-soft);
+  margin: -1rem -1rem 1rem;
+  padding: 0.6rem 1rem;
+  position: sticky;
+  top: -1rem;
+  z-index: 2;
+}
+
+.pdf-toolbar select {
+  max-width: 100%;
+  width: 100%;
+}
+
+.pdf-loading {
+  text-align: center;
+}
+
+.pdf-page {
+  background: #fff;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgb(16 24 40 / 10%), 0 4px 12px rgb(16 24 40 / 6%);
+  margin: 0 auto 1.25rem;
+  position: relative;
+  scroll-margin-top: 3.5rem;
+}
+
+.pdf-page canvas {
+  display: block;
+}
+
+.highlight-layer {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.pdf-highlight {
+  background: rgb(255 214 0 / 38%);
+  border-radius: 2px;
+  mix-blend-mode: multiply;
+  position: absolute;
+}
+
+.pdf-highlight.paraphrase {
+  background: rgb(90 160 230 / 32%);
+}
+
+.pdf-highlight.note {
+  background: rgb(52 168 83 / 26%);
+}
+
+.pdf-page .textLayer ::selection {
+  background: rgb(47 111 223 / 28%);
+}
+
+.pdf-page-number {
+  bottom: -1.15rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  position: absolute;
+  right: 0;
+}
+
+.context-menu {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  min-width: 12rem;
+  padding: 0.3rem;
+  position: fixed;
+  z-index: 40;
+}
+
+.context-menu button {
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+
+.context-menu button:hover {
+  background: var(--surface-hover);
+}
+
+/* Reading screen: the PDF large in the middle, notes beside it, one thin bar on top */
+
+.reading-view {
+  background: var(--surface-soft);
+  display: grid;
+  grid-template-areas:
+    "bar"
+    "pdf";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 2.5rem minmax(0, 1fr);
+  height: 100vh;
+}
+
+.reading-view.with-notes {
+  grid-template-areas:
+    "bar bar"
+    "pdf notes";
+  grid-template-columns: minmax(0, 1fr) 21rem;
+}
+
+.reading-bar {
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  font-size: 0.85rem;
+  gap: 0.35rem;
+  grid-area: bar;
+  min-width: 0;
+  padding: 0 0.6rem;
+}
+
+.reading-bar button {
+  padding: 0.2rem 0.55rem;
+}
+
+.reading-bar select {
+  background: transparent;
+  border-color: transparent;
+  font-size: 0.85rem;
+  min-width: 0;
+  padding: 0.2rem 0.4rem;
+}
+
+.reading-bar select:hover {
+  border-color: var(--border);
+}
+
+.reading-source {
+  font-weight: 600;
+  max-width: 28rem;
+}
+
+.reading-outline {
+  max-width: 14rem;
+}
+
+.reading-page {
+  font-variant-numeric: tabular-nums;
+  min-width: 4.5rem;
+  text-align: center;
+}
+
+.reading-zoom {
+  align-items: center;
+  display: flex;
+  gap: 0.1rem;
+}
+
+.reading-zoom .muted {
+  font-variant-numeric: tabular-nums;
+  min-width: 2.8rem;
+  text-align: center;
+}
+
+.reading-bar .ghost-button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.reading-pdf {
+  display: flex;
+  flex-direction: column;
+  grid-area: pdf;
+  min-height: 0;
+}
+
+.reading-pdf .pdf-reader {
+  overflow-x: auto;
+  padding: 1.5rem 1rem;
+}
+
+.reading-notes {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  grid-area: notes;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.note-composer {
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.note-composer p {
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.note-composer blockquote {
+  font-size: 0.85rem;
+  max-height: 7rem;
+  padding-right: 2rem;
+  position: relative;
+}
+
+.note-composer blockquote .delete-button {
+  position: absolute;
+  right: 0.2rem;
+  top: 0.2rem;
+}
+
+.note-composer-actions {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+
+.note-composer-actions .muted {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.notes-empty {
+  font-size: 0.85rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+
+.note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+}
+
+.note-list li {
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  margin-bottom: 0.25rem;
+  padding: 0.5rem 0.6rem;
+}
+
+.note-list li:hover {
+  background: var(--surface-soft);
+}
+
+.note-list li.current {
+  border-color: var(--border);
+}
+
+.note-body {
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  display: grid;
+  font-weight: 400;
+  gap: 0.3rem;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.note-body:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.note-page {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.note-list .note-passage {
+  border-left: 3px solid rgb(52 168 83 / 60%);
+  color: var(--muted);
+  display: -webkit-box;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  overflow: hidden;
+  padding-left: 0.5rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.note-text {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.note-actions {
+  display: flex;
+  gap: 0.25rem;
+  justify-content: flex-end;
+  margin-top: 0.3rem;
+}
+
+.note-list li {
+  position: relative;
+}
+
+/* Edit and delete appear in the note's corner only while the pointer is over it. */
+.note-list li > .note-actions {
+  background: var(--surface-soft);
+  border-radius: 6px;
+  margin: 0;
+  position: absolute;
+  right: 0.35rem;
+  top: 0.3rem;
+  visibility: hidden;
+}
+
+.note-list li:hover > .note-actions,
+.note-list li:focus-within > .note-actions {
+  visibility: visible;
+}
+
+.note-actions button {
+  font-size: 0.78rem;
+  padding: 0.15rem 0.5rem;
+}
+
+.ghost-button.danger {
+  color: var(--danger);
+}
+
+/* Dialogs */
+
+.dialog-backdrop {
+  align-items: center;
+  background: rgb(16 24 40 / 28%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 50;
+}
+
+.app-dialog {
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  gap: 0.7rem;
+  max-height: calc(100vh - 2rem);
+  max-width: 46rem;
+  overflow-y: auto;
+  padding: 1.4rem 1.6rem;
+  width: 100%;
+}
+
+.dialog-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.dialog-header h2 {
+  color: var(--text);
+  font-size: 1.15rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app-dialog label {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.app-dialog p {
+  margin: 0;
+}
+
+.settings-section {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.settings-section + .settings-section {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+
+.suggestion-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.link-like {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 400;
+  padding: 0.2rem;
+  text-decoration: underline;
+}
+
+.link-like:hover {
+  background: transparent;
+  color: var(--accent-hover);
+}
+
+.alternatives {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.alternative {
+  background: var(--surface-soft);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.alternative:hover {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.alternative.chosen {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.alternative-style {
+  color: var(--accent);
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.2rem;
+  text-transform: uppercase;
+}
+
+.dialog-footer {
+  align-items: center;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  padding-top: 0.9rem;
+}
+
+.dialog-footer label {
+  font-weight: 400;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-areas: "topbar" "sidebar" "editor" "reader";
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    height: auto;
+  }
+
+  .pane-splitter {
+    display: none;
+  }
+
+  .reader-column {
+    min-height: 80vh;
+  }
+}
+
+.note-composer blockquote,
+.note-list .note-passage {
+  background: rgb(52 168 83 / 7%);
+  border-left-color: rgb(52 168 83 / 60%);
+}
+
+.checkbox-row {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.checkbox-row input {
+  accent-color: var(--accent);
+  height: 1rem;
+  margin: 0;
+  width: 1rem;
+}
+
+/* Pictures in the writing area */
+
+.editor-meta {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin: 0.15rem 0 1.2rem;
+}
+
+.editor-meta .save-state {
+  margin: 0;
+}
+
+.editor-meta .ghost-button {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.6rem;
+}
+
+.doc-figure {
+  margin: 1.25rem 0;
+  position: relative;
+  text-align: center;
+}
+
+.doc-figure img {
+  border-radius: 4px;
+  display: block;
+  margin: 0 auto;
+  max-height: calc(32rem * var(--editor-zoom, 1));
+  max-width: 100%;
+}
+
+.doc-figure figcaption {
+  color: var(--muted);
+  font-size: calc(0.85rem * var(--editor-zoom, 1));
+  font-style: italic;
+  margin-top: 0.45rem;
+  min-height: 1.3em;
+  outline: none;
+}
+
+.doc-figure figcaption:empty::before {
+  color: #b0b5bd;
+  content: attr(data-placeholder);
+}
+
+.figure-remove {
+  background: rgb(255 255 255 / 92%);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.2rem 0.5rem;
+  position: absolute;
+  right: 0.4rem;
+  top: 0.4rem;
+  visibility: hidden;
+}
+
+.doc-figure:hover .figure-remove {
+  visibility: visible;
+}
+
+.figure-remove:hover {
+  background: #fff;
+  border-color: var(--border-strong);
+  color: var(--danger);
+}
+
+.document-writing-area {
+  counter-reset: figure;
+}
+
+.doc-figure {
+  counter-increment: figure;
+}
+
+.figure-caption-row {
+  align-items: baseline;
+  color: var(--muted);
+  display: flex;
+  font-size: calc(0.85rem * var(--editor-zoom, 1));
+  gap: 0.35rem;
+  justify-content: center;
+  margin-top: 0.45rem;
+}
+
+.figure-number {
+  font-style: italic;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.figure-number::before {
+  content: attr(data-prefix) counter(figure) ".";
+}
+
+.doc-figure .figure-caption-row figcaption {
+  margin-top: 0;
+  min-width: 10rem;
+  text-align: left;
+}
+
+.zoom-control {
+  align-items: center;
+  display: flex;
+  gap: 0.1rem;
+}
+
+.zoom-control .ghost-button {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.5rem;
+}
+
+.zoom-control .zoom-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 3.4rem;
+}
+
+/* Coloured highlights in the writing area: soft, slightly grainy colour fades. */
+[data-color="kiyi"] { --hl: linear-gradient(100deg, #cfe7c6 0%, #9ccfca 45%, #a9d3c9 60%, #e4ebb4 100%); --hl-ink: #2f6b66; }
+[data-color="nane"] { --hl: linear-gradient(100deg, #def2d3 0%, #b4e0c4 50%, #a3d8c6 100%); --hl-ink: #2e6b4a; }
+[data-color="deniz"] { --hl: linear-gradient(100deg, #c6e8ee 0%, #9fd0de 50%, #8fbfd8 100%); --hl-ink: #285f7a; }
+[data-color="limon"] { --hl: linear-gradient(100deg, #faf3b8 0%, #eef0b0 50%, #d4eab8 100%); --hl-ink: #6a6416; }
+[data-color="seftali"] { --hl: linear-gradient(100deg, #fde6c8 0%, #fccfb6 50%, #f6b9a8 100%); --hl-ink: #8a4a2c; }
+[data-color="gul"] { --hl: linear-gradient(100deg, #fbdbe6 0%, #f5c3d6 50%, #ecaecb 100%); --hl-ink: #853a5c; }
+[data-color="lavanta"] { --hl: linear-gradient(100deg, #ebe3f8 0%, #d3d3f3 50%, #bccbef 100%); --hl-ink: #4b4f8f; }
+
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+}
+
+/* Three layers: a page-coloured overlay on top that cuts the band into its shape (it sits under
+   the text, so the text itself is never clipped), then the grain, then the colour fade. */
+.doc-highlight {
+  --ov: none;
+  --ov-size: 100% 100%;
+  --ov-pos: 0 0;
+  --ov-repeat: no-repeat;
+  --hl-h: 100%;
+  --hl-y: 50%;
+  color: inherit;
+  background-color: transparent;
+  background-image: var(--ov), var(--grain), var(--hl);
+  /* The grain covers exactly the coloured band (one row, as tall as the band), so it never shows
+     as a grey line above or below a lowered band. */
+  background-size: var(--ov-size), 140px var(--hl-h), 220% var(--hl-h);
+  background-position: var(--ov-pos), 0 var(--hl-y), 0% var(--hl-y);
+  background-repeat: var(--ov-repeat), repeat-x, no-repeat;
+  /* The colour and grain stop 2px inside a transparent border while the cut-out reaches the outer
+     edge. Where layers share a rounded edge, the lower ones bleed through as a hairline; this keeps
+     the colour's own edge under solid cut-out instead. */
+  border: 2px solid transparent;
+  background-clip: border-box, padding-box, padding-box;
+  background-origin: border-box, padding-box, padding-box;
+  border-radius: 0.28em;
+  padding: 0.18em 0.12em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* A marker swipe: uneven rounded ends that fade out. */
+.doc-highlight[data-shape="firca"] {
+  --ov: linear-gradient(90deg, var(--surface) 0, transparent 0.4em, transparent calc(100% - 0.5em), var(--surface) 100%);
+  border-radius: 0.2em 0.75em 0.3em 0.85em / 0.65em 0.3em 0.75em 0.35em;
+  padding: 0.2em 0.3em;
+  margin: 0 -0.12em;
+}
+
+/* Gently wavy top and bottom edges. The colour stops short of the box edges, inside the cut-outs,
+   so no sliver of it can show along the edge. */
+.doc-highlight[data-shape="dalga"] {
+  --hl-h: 84%;
+  --ov: var(--ov-dalga, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0 0H20V6Q15 10 10 6T0 6Z M0 40H20V34Q15 38 10 34T0 34Z'/%3E%3C/svg%3E"));
+  --ov-size: 1.05em calc(100% + 4px);
+  --ov-pos: 0 -2px;
+  --ov-repeat: repeat-x;
+  border-radius: 0.15em;
+  padding: 0.22em 0.14em;
+}
+
+/* A band that bends slightly upwards, like a quick hand stroke. */
+.doc-highlight[data-shape="kavis"] {
+  --hl-h: 88%;
+  /* The cut-out reaches 2px past the box so its soft outer edge never lets colour through. */
+  --ov-size: calc(100% + 4px) calc(100% + 4px);
+  --ov-pos: -2px -2px;
+  --ov: var(--ov-kavis, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0 0H100V7Q52 3 0 10Z M0 40H100V34Q48 29 0 38Z'/%3E%3C/svg%3E"));
+  border-radius: 0.5em 0.9em 0.6em 0.8em;
+  padding: 0.25em 0.3em;
+}
+
+.highlight-motion-on .doc-highlight {
+  animation: highlight-flow 7s ease-in-out infinite alternate;
+}
+
+.doc-highlight.just-highlighted {
+  animation: highlight-draw 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.highlight-motion-on .doc-highlight.just-highlighted {
+  animation: highlight-draw 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), highlight-flow 7s ease-in-out 0.7s infinite alternate;
+}
+
+@keyframes highlight-flow {
+  from { background-position: var(--ov-pos), 0 var(--hl-y), 0% var(--hl-y); }
+  to { background-position: var(--ov-pos), 0 var(--hl-y), 100% var(--hl-y); }
+}
+
+/* The colour sweeps in from the left. */
+@keyframes highlight-draw {
+  from { background-size: var(--ov-size), 140px var(--hl-h), 0% var(--hl-h); }
+  to { background-size: var(--ov-size), 140px var(--hl-h), 220% var(--hl-h); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight-motion-on .doc-highlight,
+  .doc-highlight.just-highlighted { animation: none; }
+}
+
+/* The highlight's number, on its first piece only. */
+.doc-highlight[data-number]::before {
+  content: attr(data-number);
+  margin-right: 0.18em;
+  color: var(--hl-ink);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 0.52em;
+  font-weight: 700;
+  line-height: 0;
+  vertical-align: 0.9em;
+  user-select: none;
+}
+
+.editor-menu {
+  position: fixed;
+  z-index: 60;
+  width: 288px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.editor-menu .menu-label {
+  margin: 2px 4px 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.highlight-swatches {
+  display: flex;
+  gap: 6px;
+  padding: 0 4px 8px;
+}
+
+.highlight-swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 8%);
+  border-radius: 50%;
+  background-image: var(--grain), var(--hl);
+  background-size: 140px 140px, 100% 100%;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.highlight-swatch:hover,
+.highlight-swatch:focus-visible {
+  transform: scale(1.15);
+  outline: 2px solid var(--hl-ink);
+  outline-offset: 1px;
+}
+
+.editor-menu .menu-item {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-menu .menu-item:hover {
+  background: var(--surface-hover);
+}
+
+.highlights-control {
+  position: relative;
+}
+
+.editor-meta .ghost-button {
+  white-space: nowrap;
+}
+
+.highlights-panel {
+  position: fixed;
+  z-index: 50;
+  width: min(380px, calc(100vw - 16px));
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.9rem;
+}
+
+.highlights-panel ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlights-panel li {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.highlight-item {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.highlight-item:hover {
+  background: var(--surface-hover);
+}
+
+.highlight-number {
+  flex: none;
+  min-width: 1.7em;
+  padding: 0.1em 0.4em;
+  border-radius: 999px;
+  background-image: var(--grain), var(--hl);
+  color: var(--hl-ink);
+  font-weight: 700;
+  text-align: center;
+}
+
+.highlight-text {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.highlight-section {
+  flex: none;
+  max-width: 8em;
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.highlight-motion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 6px 0;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.highlight-shapes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 0 4px 8px;
+}
+
+.shape-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.shape-option .doc-highlight {
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+}
+
+/* Borders only: the shape previews are cut with a white overlay, so the button stays white. */
+.shape-option:hover {
+  border-color: var(--border);
+}
+
+.shape-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+
+/* Night mode: warm brown paper with cream ink, not black and white. */
+:root[data-theme="night"] {
+  color-scheme: dark;
+  color: var(--text);
+  --app-bg: #2e2119;
+  --text: #f1e3c8;
+  --muted: #c2aa88;
+  --border: #54402f;
+  --border-strong: #6b5340;
+  --surface: #3a2a1f;
+  --surface-soft: #33251b;
+  --surface-hover: #4a3628;
+  --accent: #e3a85c;
+  --accent-hover: #ecb977;
+  --accent-soft: #4d3721;
+  --on-accent: #2b1d13;
+  --quote: #e6b84a;
+  --quote-soft: #4b3a1b;
+  --quote-text: #f2d58f;
+  --danger: #f2937f;
+  --success: #96d3a2;
+  --shadow: 0 1px 2px rgb(0 0 0 / 25%), 0 1px 3px rgb(0 0 0 / 30%);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 45%);
+  background: var(--app-bg);
+}
+
+[data-theme="night"] .brand-mark {
+  color: var(--on-accent);
+}
+
+[data-theme="night"] .evidence-marker {
+  border-color: #a8873a;
+}
+
+[data-theme="night"] .evidence-marker.paraphrase {
+  border-color: #b98a4f;
+  color: #f0c98f;
+}
+
+[data-theme="night"] .figure-remove {
+  background: rgb(58 42 31 / 92%);
+}
+
+[data-theme="night"] .figure-remove:hover {
+  background: var(--surface-hover);
+}
+
+/* PDF pages turn into the same brown paper with cream text. */
+[data-theme="night"] .pdf-page {
+  background: var(--surface);
+}
+
+/* Inverted (white paper turns black, black ink turns light), warmed to cream, then screened onto the
+   brown page so the black becomes the page colour. */
+[data-theme="night"] .pdf-page canvas {
+  filter: invert(1) hue-rotate(180deg) sepia(0.35) brightness(0.93);
+  mix-blend-mode: screen;
+}
+
+[data-theme="night"] .pdf-highlight {
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+
+/* Highlights keep their light colours; the text on them stays dark so it reads well, and the
+   cut-out shapes use the brown page colour instead of white. */
+[data-theme="night"] .doc-highlight {
+  color: #2a1c12;
+}
+
+[data-theme="night"] .doc-highlight[data-shape="dalga"] {
+  --ov: var(--ov-dalga, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 40' preserveAspectRatio='none'%3E%3Cpath fill='%233a2a1f' d='M0 0H20V6Q15 10 10 6T0 6Z M0 40H20V34Q15 38 10 34T0 34Z'/%3E%3C/svg%3E"));
+}
+
+[data-theme="night"] .doc-highlight[data-shape="kavis"] {
+  --ov: var(--ov-kavis, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%233a2a1f' d='M0 0H100V7Q52 3 0 10Z M0 40H100V34Q48 29 0 38Z'/%3E%3C/svg%3E"));
+}
+
+/* On brown, fading the brush ends into the page reads as a dark smudge: the uneven ends are enough. */
+[data-theme="night"] .doc-highlight[data-shape="firca"] {
+  --ov: none;
+}
+
+/* A light page colour other than white tints the PDF paper the same way. */
+[data-tinted] .pdf-page {
+  background: var(--surface);
+}
+
+[data-tinted] .pdf-page canvas {
+  mix-blend-mode: multiply;
+}
+
+/* Page and text colour menu next to the night button. */
+.appearance-control {
+  display: inline-flex;
+  gap: 0.1rem;
+  position: relative;
+}
+
+.appearance-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  padding: 0.8rem 0.9rem 0.6rem;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  width: 17rem;
+  z-index: 60;
+}
+
+.appearance-heading {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 0 0 0.45rem;
+}
+
+.appearance-heading:not(:first-child) {
+  margin-top: 0.8rem;
+}
+
+.appearance-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.appearance-swatch {
+  border: 1px solid rgb(0 0 0 / 18%);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%);
+  cursor: pointer;
+  height: 1.75rem;
+  padding: 0;
+  width: 1.75rem;
+}
+
+.appearance-swatch.auto {
+  background: linear-gradient(135deg, #ffffff 0 50%, #3a2a1f 50% 100%);
+  color: transparent;
+  font-size: 0;
+}
+
+.appearance-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+.appearance-slider {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  font-size: 0.75rem;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+
+.appearance-slider input,
+.appearance-slider input:focus {
+  accent-color: var(--accent);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  flex: 1;
+  padding: 0;
+}
+
+.appearance-reset {
+  font-size: 0.8rem;
+  margin-top: 0.7rem;
+  padding: 0.2rem 0.5rem;
+}
+
+/* The reference list (quotes and paraphrases from PDFs) uses the quote yellow, apart from the
+   colour highlights. */
+.reference-number {
+  flex: none;
+  min-width: 1.7em;
+  padding: 0.1em 0.4em;
+  border: 1px solid #e8c547;
+  border-radius: 999px;
+  background: var(--quote-soft);
+  color: var(--quote-text);
+  font-weight: 700;
+  text-align: center;
+}
+
+.reference-number.paraphrase {
+  background: var(--accent-soft);
+  border-color: #9dbcf2;
+  color: #1d4ea8;
+}
+
+[data-theme="night"] .reference-number {
+  border-color: #a8873a;
+}
+
+[data-theme="night"] .reference-number.paraphrase {
+  border-color: #b98a4f;
+  color: #f0c98f;
+}
+
+.reference-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.reference-meta {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.evidence-marker.marker-flash {
+  animation: marker-flash 1.4s ease-out;
+}
+
+@keyframes marker-flash {
+  0%, 40% { box-shadow: 0 0 0 4px var(--quote); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* Paper texture: a faint fibre grain and soft mottling laid over the whole window. It never takes
+   clicks, and its strength comes from the colour menu (--paper-opacity). */
+[data-paper] body::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0078125' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.34 0 0 0 0 0.24 0 0 0 0.7 -0.33'/%3E%3C/filter%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.703125' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.3 0 0 0 0 0.22 0 0 0 1.5 -0.66'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  background-size: 512px 512px;
+  content: "";
+  inset: 0;
+  mix-blend-mode: multiply;
+  opacity: var(--paper-opacity, 0.36);
+  pointer-events: none;
+  position: fixed;
+  z-index: 9999;
+}
+
+/* On dark pages the grain shows as light fibres instead. */
+[data-theme="night"][data-paper] body::after {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+  opacity: calc(var(--paper-opacity, 0.36) * 0.7);
+}
+
+.appearance-check {
+  align-items: center;
+  color: var(--text);
+  display: flex;
+  font-size: 0.82rem;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.appearance-check input {
+  accent-color: var(--accent);
+  margin: 0;
+  padding: 0;
+}
+
+/* A quoted passage in the PDF can be clicked to go to it in the writing. */
+.pdf-page.over-highlight,
+.pdf-page.over-highlight .textLayer,
+.pdf-page.over-highlight .textLayer span {
+  cursor: pointer;
+}
+
+.file-menu {
+  display: inline-flex;
+  position: relative;
+}
+
+.file-menu-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  left: 0;
+  padding: 0.45rem;
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  width: 19rem;
+  z-index: 60;
+}
+
+.file-menu-panel .ghost-button {
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+}
+
+.file-menu-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  margin: 0.3rem 0.45rem 0.2rem;
+}
+
+.welcome-open {
+  margin-top: 0.75rem;
 }
